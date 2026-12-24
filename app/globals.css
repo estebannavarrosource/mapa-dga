@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-public-sans), 'Public Sans', system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: var(--font-roboto), 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --color-header: var(--header);
   --color-header-foreground: var(--header-foreground);
   --color-ring: var(--ring);
@@ -41,30 +41,62 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(0.975 0.006 250);
-  --foreground: oklch(0.25 0.05 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.25 0.05 255);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.25 0.05 255);
-  --primary: oklch(0.47 0.15 255);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.02 250);
-  --secondary-foreground: oklch(0.32 0.09 255);
-  --muted: oklch(0.96 0.01 250);
-  --muted-foreground: oklch(0.47 0.03 255);
-  --accent: oklch(0.93 0.035 250);
-  --accent-foreground: oklch(0.3 0.1 255);
-  --destructive: oklch(0.55 0.2 27);
-  --border: oklch(0.91 0.015 250);
-  --input: oklch(0.88 0.02 250);
-  --ring: oklch(0.55 0.15 255);
-  --chart-1: oklch(0.47 0.15 255);
-  --chart-2: oklch(0.58 0.11 185);
-  --chart-3: oklch(0.45 0.03 255);
-  --header: oklch(0.31 0.1 258);
-  --header-foreground: oklch(0.98 0.005 250);
-  --radius: 0.625rem;
+
+  /* Tokens del UI Kit digital del Gobierno (catalogo-uikit-gob-tokens) */
+  --gob-color-primary: #0f69c4;
+  --gob-color-primary-hover: #0051a8;
+  --gob-color-primary-active: #003b8d;
+  --gob-color-primary-subtle: #bfeeff;
+  --gob-color-on-primary: #ffffff;
+  --gob-color-accent: #ff4731;
+  --gob-color-text: #373737;
+  --gob-color-text-strong: #111111;
+  --gob-color-text-muted: #666666;
+  --gob-color-surface: #ffffff;
+  --gob-color-surface-sunken: #f2f2f2;
+  --gob-color-dark-base: #092039;
+  --gob-color-border: #cccccc;
+  --gob-color-card-border: #e6e6e6;
+  --gob-color-link: #0051a8;
+  --gob-color-info: #1565c0;
+  --gob-color-info-subtle: #e3f2fd;
+  --gob-color-success: #2e7d32;
+  --gob-color-warning: #bf360c;
+
+  /* Capa DGA: radios, sombras y foco */
+  --dga-radius-tiny: 0.375rem;
+  --dga-radius-standard: 0.625rem;
+  --dga-radius-large: 1.125rem;
+  --dga-shadow-soft: 0 1px 3px color-mix(in srgb, var(--gob-color-dark-base) 8%, transparent),
+    0 1px 2px color-mix(in srgb, var(--gob-color-dark-base) 6%, transparent);
+  --dga-shadow-md: 0 4px 16px color-mix(in srgb, var(--gob-color-dark-base) 10%, transparent);
+  --dga-focus-ring: 0 0 0 2px color-mix(in srgb, var(--gob-color-primary-hover) 18%, transparent);
+
+  /* Mapeo a tokens de shadcn */
+  --background: var(--gob-color-surface-sunken);
+  --foreground: var(--gob-color-text);
+  --card: var(--gob-color-surface);
+  --card-foreground: var(--gob-color-text);
+  --popover: var(--gob-color-surface);
+  --popover-foreground: var(--gob-color-text);
+  --primary: var(--gob-color-primary-hover);
+  --primary-foreground: var(--gob-color-on-primary);
+  --secondary: color-mix(in srgb, var(--gob-color-primary) 8%, var(--gob-color-surface));
+  --secondary-foreground: var(--gob-color-primary-active);
+  --muted: var(--gob-color-surface-sunken);
+  --muted-foreground: var(--gob-color-text-muted);
+  --accent: var(--gob-color-info-subtle);
+  --accent-foreground: var(--gob-color-primary-active);
+  --destructive: var(--gob-color-warning);
+  --border: var(--gob-color-card-border);
+  --input: var(--gob-color-border);
+  --ring: var(--gob-color-primary);
+  --chart-1: var(--gob-color-primary);
+  --chart-2: #0d9488;
+  --chart-3: var(--gob-color-text-muted);
+  --header: var(--gob-color-primary-active);
+  --header-foreground: var(--gob-color-surface);
+  --radius: var(--dga-radius-standard);
 }
 
 @layer base {
@@ -83,7 +115,7 @@
 /* MapLibre: ajustes mínimos para que los controles calcen con el diseño */
 .maplibregl-ctrl-group {
   border-radius: 0.5rem !important;
-  box-shadow: 0 1px 3px rgb(15 42 71 / 0.18) !important;
+  box-shadow: var(--dga-shadow-soft) !important;
 }
 .maplibregl-ctrl-attrib {
   font-size: 10px;
@@ -91,9 +123,9 @@
 .maplibregl-popup-content {
   padding: 6px 10px !important;
   border-radius: 8px !important;
-  font-family: var(--font-public-sans), system-ui, sans-serif;
+  font-family: var(--font-roboto), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 600;
-  color: oklch(0.25 0.05 255);
-  box-shadow: 0 2px 8px rgb(15 42 71 / 0.25) !important;
+  font-weight: 500;
+  color: var(--gob-color-text-strong);
+  box-shadow: var(--dga-shadow-md) !important;
 }
