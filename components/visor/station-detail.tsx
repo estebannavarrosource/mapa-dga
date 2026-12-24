@@ -9,7 +9,10 @@ import { formatDateTime, formatDay, formatInt, formatNumber, formatReading } fro
 import { paramDescription } from '@/lib/param-info'
 import type { Filters, History, Meta, Station, Summary } from '@/lib/types'
 import { TimeChart } from './time-chart'
+import { AllStats } from './all-stats'
 import { Skeleton } from '@/components/ui/skeleton'
+
+type View = 'one' | 'all'
 
 type Props = {
   meta: Meta
@@ -32,6 +35,7 @@ export function StationDetail({ meta, summary, station, filters, onBack }: Props
     revalidateOnFocus: false,
   })
   const [chosen, setChosen] = useState<number | null>(null)
+  const [view, setView] = useState<View>('one')
   const paramIdx = chosen != null && entries.some((e) => e[0] === chosen) ? chosen : pickDefault(meta, entries, filters.param)
   const param = paramIdx != null ? meta.params[paramIdx] : null
   const originLabel = meta.origins.find((o) => o.id === station.o)?.label ?? station.o
@@ -61,7 +65,14 @@ export function StationDetail({ meta, summary, station, filters, onBack }: Props
 
   const exportCsv = () => {
     if (!history) return
-    download(`${slug(station.n)}${param ? '-' + slug(param.label) : ''}.csv`, stationDataCsv(meta, station, history, paramIdx, cutoff))
+    const only = view === 'one' ? paramIdx : null
+    const suffix = only != null && param ? '-' + slug(param.label) : '-todos-los-parametros'
+    download(`${slug(station.n)}${suffix}.csv`, stationDataCsv(meta, station, history, only, cutoff))
+  }
+
+  const selectFromAll = (idx: number) => {
+    setChosen(idx)
+    setView('one')
   }
 
   return (
@@ -112,6 +123,49 @@ export function StationDetail({ meta, summary, station, filters, onBack }: Props
           </p>
         ) : (
           <>
+            <div role="tablist" aria-label="Qué mostrar de esta estación" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+              {(
+                [
+                  ['one', 'Un parámetro'],
+                  ['all', `Todos (${entries.length})`],
+                ] as [View, string][]
+              ).map(([id, text]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === id}
+                  onClick={() => setView(id)}
+                  className={`h-8 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 ${
+                    view === id ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+
+            {view === 'all' &&
+              (error ? (
+                <p className="text-sm text-destructive">No se pudo cargar el historial de esta estación.</p>
+              ) : isLoading || !history ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-28 w-full" />
+                  <Skeleton className="h-28 w-full" />
+                  <Skeleton className="h-28 w-full" />
+                </div>
+              ) : (
+                <AllStats
+                  meta={meta}
+                  history={history}
+                  cutoff={cutoff}
+                  paramIds={entries.map((e) => e[0])}
+                  onSelect={selectFromAll}
+                />
+              ))}
+
+            {view === 'one' && (
+            <>
             <div>
               <label htmlFor="detail-param" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Parámetro
@@ -186,6 +240,8 @@ export function StationDetail({ meta, summary, station, filters, onBack }: Props
                   </table>
                 </div>
               </section>
+            )}
+            </>
             )}
 
             <button

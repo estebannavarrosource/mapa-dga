@@ -1,17 +1,12 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { IBM_Plex_Mono, Public_Sans } from 'next/font/google'
+import { Roboto } from 'next/font/google'
 import './globals.css'
 
-const publicSans = Public_Sans({
+const roboto = Roboto({
   subsets: ['latin'],
-  variable: '--font-public-sans',
-  display: 'swap',
-})
-const plexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-plex-mono',
+  weight: ['400', '500', '700'],
+  variable: '--font-roboto',
   display: 'swap',
 })
 
@@ -23,7 +18,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light',
-  themeColor: '#0b3d78',
+  themeColor: '#003b8d',
   width: 'device-width',
   initialScale: 1,
 }
@@ -34,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" className={`${publicSans.variable} ${plexMono.variable} bg-background`}>
+    <html lang="es" className={`${roboto.variable} bg-background`}>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

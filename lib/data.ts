@@ -41,7 +41,7 @@ export const isFiltered = (f: Filters) =>
   f.period !== 'all' || f.origin !== 'all' || f.param != null
 
 export const BODY_COLORS: Record<string, string> = {
-  'Río o quebrada': '#1565c0',
+  'Río o quebrada': '#0f69c4',
   Acuífero: '#0d9488',
   'Lago o laguna': '#0ea5e9',
   Infraestructura: '#475569',

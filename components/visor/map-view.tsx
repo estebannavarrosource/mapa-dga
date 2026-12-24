@@ -59,7 +59,9 @@ export default function MapView(props: Props) {
     let created: MlMap | null = null
 
     ;(async () => {
-      const maplibregl = await import('maplibre-gl')
+      const mod = await import('maplibre-gl')
+      // Algunos bundlers exponen la API en `default`, otros en el namespace.
+      const maplibregl = (mod as unknown as { default?: typeof mod }).default ?? mod
       if (cancelled || !containerRef.current) return
       maplibregl.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`)
       const p = latest.current
@@ -101,7 +103,7 @@ export default function MapView(props: Props) {
             source: 'stations',
             filter: ['has', 'point_count'],
             paint: {
-              'circle-color': ['step', ['get', 'point_count'], '#2f6fb3', 10, '#1b4f8f', 40, '#0b3d78'],
+              'circle-color': ['step', ['get', 'point_count'], '#0f69c4', 10, '#0051a8', 40, '#003b8d'],
               'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 40, 25],
               'circle-stroke-color': '#ffffff',
               'circle-stroke-width': 2.5,
@@ -127,9 +129,9 @@ export default function MapView(props: Props) {
             source: 'selected',
             paint: {
               'circle-radius': 15,
-              'circle-color': '#0b5cad',
+              'circle-color': '#0f69c4',
               'circle-opacity': 0.18,
-              'circle-stroke-color': '#0b5cad',
+              'circle-stroke-color': '#0f69c4',
               'circle-stroke-width': 2,
             },
           })
