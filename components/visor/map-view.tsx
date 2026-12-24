@@ -59,7 +59,9 @@ export default function MapView(props: Props) {
     let created: MlMap | null = null
 
     ;(async () => {
-      const maplibregl = await import('maplibre-gl')
+      const mod = await import('maplibre-gl')
+      // Algunos bundlers exponen la API en `default`, otros en el namespace.
+      const maplibregl = (mod as unknown as { default?: typeof mod }).default ?? mod
       if (cancelled || !containerRef.current) return
       maplibregl.setWorkerUrl(`${window.location.origin}/maplibre/maplibre-gl-worker.mjs`)
       const p = latest.current
