@@ -75,7 +75,7 @@ function sortValue(c: HeatCell | undefined, m: Metric) {
   }
 }
 
-export function HeatmapTab({ meta, filters, onShowOnMap }: { meta: Meta; filters: AnalysisFilters; onShowOnMap: (id: string) => void }) {
+export function HeatmapSection({ meta, filters, onShowOnMap }: { meta: Meta; filters: AnalysisFilters; onShowOnMap: (id: string) => void }) {
   const scope = useMemo(() => ({ ...resolveScope(meta, filters, { allParams: true }), minN: MIN_N }), [meta, filters])
   const { data, isLoading, isValidating } = useQuery('heatmap', scope, 'heatmap')
   const [metric, setMetric] = useState<Metric>('pct')

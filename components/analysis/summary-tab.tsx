@@ -9,6 +9,7 @@ import { paramKind, resolveScope, stationIndex, unitLabel } from '@/lib/analysis
 import type { AnalysisFilters, Scope } from '@/lib/analysis/types'
 import { formatDay, formatInt, formatLongDay, formatPct, formatRatio, formatReading, formatShortDay, formatStat, isoDay } from '@/lib/format'
 import { percentileRank, sortedFinite } from '@/lib/stats/core'
+import { explainResult } from '@/lib/stats/explain'
 import { interpretLatest } from '@/lib/stats/interpret'
 import { CMP_EQUAL, countStatus, isQuantified, type Obs } from '@/lib/stats/series'
 import type { Meta, Summary } from '@/lib/types'
@@ -16,15 +17,6 @@ import { cn } from '@/lib/utils'
 import { RecordsDialog } from './records-dialog'
 import { ChartLegend, SeriesChart } from './series-chart'
 import { ChartFrame, Check, Disclaimer, Empty, ExportButton, Loading, Notice, Panel, Segmented, SmallButton } from './shared'
-
-type Props = {
-  meta: Meta
-  summary: Summary | undefined
-  filters: AnalysisFilters
-  onFilters: (f: AnalysisFilters) => void
-  events: ContextEvent[]
-  onShowOnMap: (id: string) => void
-}
 
 type Range = '30d' | '1y' | '5y' | '10y' | 'all'
 const RANGE_DAYS: Record<Range, number | null> = { '30d': 30, '1y': 365, '5y': 1826, '10y': 3652, all: null }
@@ -36,64 +28,9 @@ const RANGE_OPTS: { value: Range; label: string }[] = [
   { value: 'all', label: 'Todo' },
 ]
 
-export function SummaryTab({ meta, summary, filters, onFilters, events, onShowOnMap }: Props) {
-  const [focus, setFocus] = useState<string | null>(null)
-  const focusId = focus && filters.stations.includes(focus) ? focus : filters.stations[0] ?? null
-  const sIdx = useMemo(() => stationIndex(meta), [meta])
-  const station = focusId != null ? sIdx.get(focusId) ?? null : null
-
-  if (station != null && filters.param != null) {
-    return (
-      <div className="flex flex-col gap-4">
-        {filters.stations.length > 1 && (
-          <Segmented
-            label="Estación analizada"
-            value={focusId as string}
-            onChange={setFocus}
-            options={filters.stations.map((id) => ({ value: id, label: meta.stations[sIdx.get(id) ?? 0]?.n ?? id }))}
-          />
-        )}
-        <StationParamSummary
-          key={`${station}-${filters.param}`}
-          meta={meta}
-          station={station}
-          param={filters.param}
-          filters={filters}
-          events={events}
-          onShowOnMap={onShowOnMap}
-        />
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      {station != null && summary && (
-        <ParamPicker meta={meta} summary={summary} station={station} onPick={(param) => onFilters({ ...filters, param })} />
-      )}
-      {station == null && filters.param != null && summary && (
-        <StationPicker
-          meta={meta}
-          summary={summary}
-          param={filters.param}
-          filters={filters}
-          onPick={(id) => onFilters({ ...filters, stations: [id] })}
-        />
-      )}
-      {station == null && filters.param == null && (
-        <Notice>
-          Selecciona una <strong>estación</strong> y un <strong>parámetro</strong> en la barra de filtros para ver cómo se compara la última
-          medición con su historia. También puedes abrir una estación desde el mapa y usar &quot;Analizar estación&quot;.
-        </Notice>
-      )}
-      <Overview meta={meta} filters={filters} />
-    </div>
-  )
-}
-
 /* ---------------- Resumen general ---------------- */
 
-function Overview({ meta, filters }: { meta: Meta; filters: AnalysisFilters }) {
+export function Overview({ meta, filters }: { meta: Meta; filters: AnalysisFilters }) {
   const scope = useMemo(() => resolveScope(meta, filters), [meta, filters])
   const { data, isLoading } = useQuery('overview', scope, 'overview')
   const [records, setRecords] = useState(false)
@@ -184,88 +121,6 @@ function BarList({ title, rows }: { title: string; rows: [string, number][] }) {
   )
 }
 
-function ParamPicker({ meta, summary, station, onPick }: { meta: Meta; summary: Summary; station: number; onPick: (p: number) => void }) {
-  const st = meta.stations[station]
-  const entries = (summary[st.id] ?? []).slice().sort((a, b) => b[1] - a[1])
-  return (
-    <Panel title={`¿Qué se mide en ${st.n}?`} description="Elige un parámetro para ver cómo se compara la última medición con su historia.">
-      {entries.length ? (
-        <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {entries.slice(0, 40).map(([p, n, , last]) => (
-            <li key={p}>
-              <button
-                type="button"
-                onClick={() => onPick(p)}
-                className="flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{meta.params[p].label}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {formatInt(n)} mediciones · última {formatShortDay(last)}
-                  </span>
-                </span>
-                <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Empty title="Esta estación no tiene mediciones registradas." />
-      )}
-    </Panel>
-  )
-}
-
-function StationPicker({
-  meta,
-  summary,
-  param,
-  filters,
-  onPick,
-}: {
-  meta: Meta
-  summary: Summary
-  param: number
-  filters: AnalysisFilters
-  onPick: (id: string) => void
-}) {
-  const scope = useMemo(() => resolveScope(meta, filters), [meta, filters])
-  const list = scope.stations
-    .map((i) => ({ s: meta.stations[i], e: summary[meta.stations[i].id]?.find((x) => x[0] === param) }))
-    .filter((x) => x.e)
-    .sort((a, b) => (b.e as number[])[3] - (a.e as number[])[3])
-  return (
-    <Panel
-      title={`Estaciones que miden ${meta.params[param].label.toLowerCase()}`}
-      description="Elige una estación (ordenadas por medición más reciente)."
-    >
-      {list.length ? (
-        <ul className="grid max-h-80 gap-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {list.map(({ s, e }) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => onPick(s.id)}
-                className="flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{s.n}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {formatInt((e as number[])[1])} mediciones · última {formatShortDay((e as number[])[3])}
-                  </span>
-                </span>
-                <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Empty title="Ninguna estación filtrada mide este parámetro." />
-      )}
-    </Panel>
-  )
-}
-
 /* ---------------- Resumen por estación y parámetro ---------------- */
 
 const STATUS_TONE: Record<string, string> = {
@@ -281,7 +136,7 @@ const STATUS_TONE: Record<string, string> = {
   'no-data': 'Sin mediciones numéricas',
 }
 
-function StationParamSummary({
+export function StationParamSummary({
   meta,
   station,
   param,
@@ -436,7 +291,7 @@ function StationParamSummary({
           )}
         </div>
         <div className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed text-foreground text-pretty">
-          {interp?.sentences.map((s, i) => <p key={i}>{s}</p>)}
+          {interp && explainResult(obs, { label: pm.label, unit, kind: paramKind(pm) }, interp).map((s, i) => <p key={i}>{s}</p>)}
         </div>
         {status && (status.below + status.above) > 0 && (
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">

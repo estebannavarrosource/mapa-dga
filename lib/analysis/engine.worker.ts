@@ -22,6 +22,8 @@ import type {
   EngineRequest,
   HeatCell,
   HeatRow,
+  LatestResult,
+  LatestRow,
   OverviewResult,
   RecordRow,
   Scope,
@@ -199,6 +201,47 @@ const handlers: { [K in keyof EngineQueries]: (p: EngineQueries[K]['payload']) =
       byBody: desc(body),
       byOrigin: desc(org),
     }
+  },
+
+  latest(scope): LatestResult {
+    const all: LatestRow[] = []
+    for (const idx of scopeSeries(scope)) {
+      const a = lb(sStart[idx], sEnd[idx], scope.from)
+      const b = lb(sStart[idx], sEnd[idx], scope.to)
+      if (a === b) continue
+      const last = b - 1
+      let prev = -1
+      for (let i = last - 1; i >= sStart[idx]; i--) {
+        if (isNum(i) && T[i] < T[last]) {
+          prev = i
+          break
+        }
+      }
+      const spark: [number, number][] = []
+      for (let i = last; i >= sStart[idx] && spark.length < scope.spark; i--) if (isQ(i)) spark.push([T[i], V[i]])
+      spark.reverse()
+      all.push({
+        s: sStation[idx],
+        p: sParam[idx],
+        t: T[last],
+        v: isNum(last) ? V[last] : null,
+        c: C[last],
+        text: texts.get(last) ?? null,
+        pt: prev >= 0 ? T[prev] : null,
+        pv: prev >= 0 ? V[prev] : null,
+        pc: prev >= 0 ? C[prev] : 0,
+        n: b - a,
+        spark,
+      })
+    }
+    all.sort((x, y) => y.t - x.t || x.s - y.s || x.p - y.p)
+    const perStation = new Map<number, number>()
+    const capped = all.filter((r) => {
+      const k = (perStation.get(r.s) ?? 0) + 1
+      perStation.set(r.s, k)
+      return k <= scope.perStation
+    })
+    return { rows: capped.slice(0, scope.limit), total: capped.length }
   },
 
   series({ station, param }) {
