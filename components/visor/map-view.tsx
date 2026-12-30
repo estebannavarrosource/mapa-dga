@@ -4,9 +4,11 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef } from 'react'
 import type { GeoJSONSource, Map as MlMap, Popup } from 'maplibre-gl'
 import { BODY_COLORS } from '@/lib/data'
+import { BASIN_ATTRIBUTION, type BasinCollection, type BBox, type LimitCollection } from '@/lib/basins'
 
 export type BaseStyle = 'positron' | 'liberty'
 export type Overlays = { rivers: boolean; boundaries: boolean; relief: boolean }
+export type BasinLayer = { limit: LimitCollection | null; units: BasinCollection | null; selected: string | null }
 
 type Feature = GeoJSON.Feature<GeoJSON.Point, { id: string; n: string; o: string; b: string }>
 export type StationCollection = GeoJSON.FeatureCollection<GeoJSON.Point, Feature['properties']>
@@ -21,6 +23,9 @@ type Props = {
   bounds: [number, number, number, number]
   onSelect: (id: string) => void
   onResetView?: (fn: () => void) => void
+  basins?: BasinLayer | null
+  onSelectBasin?: (code: string) => void
+  fitTo?: { bounds: BBox; key: number } | null
 }
 
 const STYLE_URL: Record<BaseStyle, string> = {
@@ -149,9 +154,29 @@ export default function MapView(props: Props) {
           })
         }
         syncOverlays(map, latest.current.overlays)
+        syncBasins(map, latest.current.basins ?? null)
       }
 
       map.on('style.load', install)
+
+      map.on('click', (e) => {
+        if (!map.getLayer('basins-fill')) return
+        const stationLayers = ['clusters', 'stations-points'].filter((l) => map.getLayer(l))
+        if (map.queryRenderedFeatures(e.point, { layers: stationLayers }).length) return
+        const hits = map.queryRenderedFeatures(e.point, { layers: ['basins-fill'] })
+        // con polígonos solapados se elige el de menor área para no ocultar unidades pequeñas
+        const best = hits.sort((a, b) => Number(a.properties.area_total_km2) - Number(b.properties.area_total_km2))[0]
+        if (best) latest.current.onSelectBasin?.(String(best.properties.codigo_bna))
+      })
+      map.on('mousemove', (e) => {
+        if (!map.getLayer('basins-fill')) return
+        const onStation = map.queryRenderedFeatures(e.point, {
+          layers: ['clusters', 'stations-points'].filter((l) => map.getLayer(l)),
+        }).length
+        if (onStation) return
+        const hit = map.queryRenderedFeatures(e.point, { layers: ['basins-fill'] }).length > 0
+        map.getCanvas().style.cursor = hit ? 'pointer' : ''
+      })
 
       map.on('click', 'clusters', async (e) => {
         const f = map.queryRenderedFeatures(e.point, { layers: ['clusters'] })[0]
@@ -223,11 +248,124 @@ export default function MapView(props: Props) {
     syncOverlays(map, props.overlays)
   }, [props.overlays])
 
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    // isStyleLoaded() es falso mientras cargan teselas; se reintenta cuando el mapa queda inactivo
+    const run = () => syncBasins(map, latest.current.basins ?? null)
+    if (map.isStyleLoaded()) run()
+    else map.once('idle', run)
+    return () => {
+      map.off('idle', run)
+    }
+  }, [props.basins])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !props.fitTo) return
+    map.fitBounds(props.fitTo.bounds, { padding: 48, duration: 700, maxZoom: 13 })
+  }, [props.fitTo])
+
   return (
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
     </div>
   )
+}
+
+const BASIN_LAYERS = ['basins-fill', 'basins-line', 'basins-selected', 'basins-label', 'rm-limit-line']
+const EMPTY_FC: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+
+function syncBasins(map: MlMap, b: BasinLayer | null) {
+  if (!map.getStyle()) return
+  if (!b) {
+    for (const id of BASIN_LAYERS) if (map.getLayer(id)) map.removeLayer(id)
+    for (const id of ['basins', 'rm-limit']) if (map.getSource(id)) map.removeSource(id)
+    return
+  }
+  // las capas temáticas se insertan bajo las estaciones para mantenerlas visibles y seleccionables
+  const below = map.getLayer('clusters') ? 'clusters' : undefined
+  const units = (b.units ?? EMPTY_FC) as GeoJSON.FeatureCollection
+  const limit = (b.limit ?? EMPTY_FC) as GeoJSON.FeatureCollection
+  const sel = b.selected ?? ''
+
+  if (map.getSource('rm-limit')) (map.getSource('rm-limit') as GeoJSONSource).setData(limit)
+  else map.addSource('rm-limit', { type: 'geojson', data: limit, attribution: BASIN_ATTRIBUTION })
+  if (map.getSource('basins')) (map.getSource('basins') as GeoJSONSource).setData(units)
+  else map.addSource('basins', { type: 'geojson', data: units })
+
+  if (!map.getLayer('basins-fill'))
+    map.addLayer(
+      {
+        id: 'basins-fill',
+        type: 'fill',
+        source: 'basins',
+        paint: { 'fill-color': '#0f69c4', 'fill-opacity': 0.08 },
+      },
+      below,
+    )
+  map.setPaintProperty('basins-fill', 'fill-opacity', [
+    'case',
+    ['==', ['get', 'codigo_bna'], sel],
+    0.2,
+    ['==', ['get', 'rm_bna'], false],
+    0.03,
+    0.08,
+  ])
+
+  if (!map.getLayer('basins-line'))
+    map.addLayer(
+      {
+        id: 'basins-line',
+        type: 'line',
+        source: 'basins',
+        paint: {
+          'line-color': '#0051a8',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.8, 12, 1.6],
+          'line-opacity': 0.75,
+        },
+      },
+      below,
+    )
+  if (!map.getLayer('rm-limit-line'))
+    map.addLayer(
+      {
+        id: 'rm-limit-line',
+        type: 'line',
+        source: 'rm-limit',
+        paint: { 'line-color': '#1f2937', 'line-width': 1.6, 'line-dasharray': [4, 2], 'line-opacity': 0.8 },
+      },
+      below,
+    )
+  if (!map.getLayer('basins-selected'))
+    map.addLayer(
+      {
+        id: 'basins-selected',
+        type: 'line',
+        source: 'basins',
+        paint: { 'line-color': '#003b8d', 'line-width': 3.5 },
+      },
+      below,
+    )
+  map.setFilter('basins-selected', ['==', ['get', 'codigo_bna'], sel])
+
+  if (!map.getLayer('basins-label'))
+    map.addLayer(
+      {
+        id: 'basins-label',
+        type: 'symbol',
+        source: 'basins',
+        minzoom: 7.5,
+        layout: {
+          'text-field': ['get', 'codigo_bna'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 11,
+          'symbol-placement': 'point',
+        },
+        paint: { 'text-color': '#003b8d', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+      },
+      below,
+    )
 }
 
 function syncOverlays(map: MlMap, o: Overlays) {

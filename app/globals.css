@@ -97,6 +97,21 @@
   --header: var(--gob-color-primary-active);
   --header-foreground: var(--gob-color-surface);
   --radius: var(--dga-radius-standard);
+
+  /* Escala divergente del mapa de calor (posición histórica, sin connotación sanitaria) */
+  --heat-low-2: #08519c;
+  --heat-low-1: #9ecae1;
+  --heat-mid: #ececec;
+  --heat-high-1: #fdbe85;
+  --heat-high-2: #d94801;
+  --heat-none: #ffffff;
+  /* Series de estaciones superpuestas */
+  --series-1: #0f69c4;
+  --series-2: #d94801;
+  --series-3: #0d9488;
+  --series-4: #6d4c9f;
+  --series-5: #8a6d00;
+  --series-6: #c2185b;
 }
 
 @layer base {
