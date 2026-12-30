@@ -7,7 +7,7 @@ import { ChartColumn, Download, Droplets, Expand, Map as MapIcon } from 'lucide-
 import { parseViewState, serializeViewState, type ViewState } from '@/lib/analysis/scope'
 import { EMPTY_ANALYSIS_FILTERS, type AnalysisFilters, type AnalysisTab } from '@/lib/analysis/types'
 import { cn } from '@/lib/utils'
-import { BODY_COLORS, BODY_DESCRIPTIONS, DEFAULT_FILTERS, applyFilters, fetcher } from '@/lib/data'
+import { BODY_COLORS, BODY_DESCRIPTIONS, DEFAULT_FILTERS, applyFilters, fetcher, referenceDay } from '@/lib/data'
 import { download, stationListCsv } from '@/lib/csv'
 import { formatDay, formatInt } from '@/lib/format'
 import type { Filters, Meta, Summary } from '@/lib/types'
@@ -220,7 +220,7 @@ export function Visor() {
             <h1 className="truncate text-base font-semibold leading-tight sm:text-lg">Calidad de las aguas</h1>
             <p className="truncate text-xs text-header-foreground/75 sm:text-sm">
               {meta
-                ? `${formatInt(meta.totals.stations)} estaciones · ${formatInt(meta.totals.rows)} mediciones · ${formatDay(meta.range.min)} a ${formatDay(meta.range.max)}`
+                ? `${formatInt(meta.totals.stations)} estaciones · ${formatInt(meta.totals.rows)} mediciones · ${formatDay(meta.range.min)} a ${formatDay(referenceDay(meta))}`
                 : 'Cargando datos…'}
             </p>
           </div>

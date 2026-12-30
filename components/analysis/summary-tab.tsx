@@ -7,6 +7,7 @@ import { eventsFor, type ContextEvent } from '@/lib/analysis/events'
 import { downloadAnalysisCsv } from '@/lib/analysis/export'
 import { paramKind, resolveScope, stationIndex, unitLabel } from '@/lib/analysis/scope'
 import type { AnalysisFilters, Scope } from '@/lib/analysis/types'
+import { referenceDay } from '@/lib/data'
 import { formatDay, formatInt, formatLongDay, formatPct, formatRatio, formatReading, formatShortDay, formatStat, isoDay } from '@/lib/format'
 import { percentileRank, sortedFinite } from '@/lib/stats/core'
 import { explainResult } from '@/lib/stats/explain'
@@ -47,7 +48,7 @@ export function Overview({ meta, filters }: { meta: Meta; filters: AnalysisFilte
       value: data.firstT != null ? `${new Date(data.firstT * 864e5).getUTCFullYear()}–${new Date((data.lastT as number) * 864e5).getUTCFullYear()}` : '—',
       note: data.firstT != null ? `${formatDay(data.firstT)} a ${formatDay(data.lastT as number)}` : '',
     },
-    { label: 'Última medición', value: data.lastT != null ? formatShortDay(data.lastT) : '—', note: `Fuente actualizada: ${formatDay(meta.range.max)}` },
+    { label: 'Última medición', value: data.lastT != null ? formatShortDay(data.lastT) : '—', note: `Fuente actualizada: ${formatDay(referenceDay(meta))}` },
   ]
   const maxYear = Math.max(1, ...data.byYear.map((y) => y[1]))
 
@@ -168,7 +169,7 @@ export function StationParamSummary({
   const status = useMemo(() => (obs ? countStatus(obs) : null), [obs])
   const evs = useMemo(() => eventsFor(events, meta, [st.id], param), [events, meta, st.id, param])
 
-  const lastT = obs?.length ? obs[obs.length - 1].t : meta.range.max
+  const lastT = obs?.length ? obs[obs.length - 1].t : referenceDay(meta)
   const firstT = obs?.length ? obs[0].t : meta.range.min
   const domain: [number, number] = zoom ?? (RANGE_DAYS[range] ? [lastT - (RANGE_DAYS[range] as number), lastT + 1] : [firstT - 5, lastT + 5])
 
