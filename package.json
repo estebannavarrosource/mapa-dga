@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "build:data": "node scripts/build-data.mjs",
+    "optimize:geo": "node scripts/optimize-geo.mjs public/geo/rm/cuencas.geojson public/geo/rm/subcuencas.geojson public/geo/rm/subsubcuencas.geojson public/geo/rm/limite-rm.geojson",
     "test": "node --experimental-strip-types --test tests/stats.test.ts tests/basins.test.ts"
   },
   "dependencies": {
