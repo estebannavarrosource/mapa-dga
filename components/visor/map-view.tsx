@@ -4,7 +4,14 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef } from 'react'
 import type { GeoJSONSource, Map as MlMap, Popup } from 'maplibre-gl'
 import { BODY_COLORS } from '@/lib/data'
-import { BASIN_ATTRIBUTION, type BasinCollection, type BBox, type LimitCollection } from '@/lib/basins'
+import {
+  BASIN_ATTRIBUTION,
+  CANALS_ATTRIBUTION,
+  type BasinCollection,
+  type BBox,
+  type CanalCollection,
+  type LimitCollection,
+} from '@/lib/basins'
 
 export type BaseStyle = 'positron' | 'liberty'
 export type Overlays = { rivers: boolean; boundaries: boolean; relief: boolean }
@@ -26,6 +33,7 @@ type Props = {
   basins?: BasinLayer | null
   onSelectBasin?: (code: string) => void
   fitTo?: { bounds: BBox; key: number } | null
+  canals?: CanalCollection | null
 }
 
 const STYLE_URL: Record<BaseStyle, string> = {
@@ -155,9 +163,26 @@ export default function MapView(props: Props) {
         }
         syncOverlays(map, latest.current.overlays)
         syncBasins(map, latest.current.basins ?? null)
+        syncCanals(map, latest.current.canals ?? null)
       }
 
       map.on('style.load', install)
+
+      map.on('mousemove', 'canals-hit', (e) => {
+        const f = e.features?.[0]
+        if (!f) return
+        const onStation = map.queryRenderedFeatures(e.point, {
+          layers: ['clusters', 'stations-points'].filter((l) => map.getLayer(l)),
+        }).length
+        if (onStation) return
+        const p = f.properties as Record<string, string | number | null>
+        const detail = [p.tipo, p.fuente].filter((v) => v && v !== 'null').join(' · ')
+        popupRef.current
+          ?.setLngLat(e.lngLat)
+          .setText(`${p.nombre ?? 'Canal sin nombre'}${detail ? ` — ${detail}` : ''}`)
+          .addTo(map)
+      })
+      map.on('mouseleave', 'canals-hit', () => popupRef.current?.remove())
 
       map.on('click', (e) => {
         if (!map.getLayer('basins-fill')) return
@@ -262,6 +287,17 @@ export default function MapView(props: Props) {
 
   useEffect(() => {
     const map = mapRef.current
+    if (!map) return
+    const run = () => syncCanals(map, latest.current.canals ?? null)
+    if (map.isStyleLoaded()) run()
+    else map.once('idle', run)
+    return () => {
+      map.off('idle', run)
+    }
+  }, [props.canals])
+
+  useEffect(() => {
+    const map = mapRef.current
     if (!map || !props.fitTo) return
     map.fitBounds(props.fitTo.bounds, { padding: 48, duration: 700, maxZoom: 13 })
   }, [props.fitTo])
@@ -363,6 +399,60 @@ function syncBasins(map: MlMap, b: BasinLayer | null) {
           'symbol-placement': 'point',
         },
         paint: { 'text-color': '#003b8d', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+      },
+      below,
+    )
+}
+
+const CANAL_LAYERS = ['canals-line', 'canals-hit', 'canals-label']
+
+function syncCanals(map: MlMap, canals: CanalCollection | null) {
+  if (!map.getStyle()) return
+  if (!canals) {
+    for (const id of CANAL_LAYERS) if (map.getLayer(id)) map.removeLayer(id)
+    if (map.getSource('canals')) map.removeSource('canals')
+    return
+  }
+  const below = map.getLayer('clusters') ? 'clusters' : undefined
+  if (map.getSource('canals')) (map.getSource('canals') as GeoJSONSource).setData(canals)
+  else map.addSource('canals', { type: 'geojson', data: canals, attribution: CANALS_ATTRIBUTION })
+
+  const isMatriz = ['==', ['get', 'tipo'], 'Matriz'] as unknown as import('maplibre-gl').ExpressionSpecification
+  if (!map.getLayer('canals-line'))
+    map.addLayer(
+      {
+        id: 'canals-line',
+        type: 'line',
+        source: 'canals',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['case', isMatriz, '#0e7490', '#22a3c4'],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, ['case', isMatriz, 1.2, 0.6], 14, ['case', isMatriz, 3.2, 1.8]],
+          'line-opacity': 0.9,
+        },
+      },
+      below,
+    )
+  // línea transparente más ancha para que el puntero detecte canales finos
+  if (!map.getLayer('canals-hit'))
+    map.addLayer(
+      { id: 'canals-hit', type: 'line', source: 'canals', paint: { 'line-color': '#000000', 'line-opacity': 0, 'line-width': 10 } },
+      below,
+    )
+  if (!map.getLayer('canals-label'))
+    map.addLayer(
+      {
+        id: 'canals-label',
+        type: 'symbol',
+        source: 'canals',
+        minzoom: 12,
+        layout: {
+          'symbol-placement': 'line',
+          'text-field': ['coalesce', ['get', 'nombre'], ''],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 11,
+        },
+        paint: { 'text-color': '#0e5568', 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 },
       },
       below,
     )

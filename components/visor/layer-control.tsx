@@ -12,6 +12,9 @@ type Props = {
   onOverlays: (o: Overlays) => void
   basins: boolean
   onBasins: (on: boolean) => void
+  canals: boolean
+  onCanals: (on: boolean) => void
+  canalsError?: boolean
 }
 
 const OVERLAY_ITEMS: { key: keyof Overlays; label: string; hint: string }[] = [
@@ -20,7 +23,7 @@ const OVERLAY_ITEMS: { key: keyof Overlays; label: string; hint: string }[] = [
   { key: 'relief', label: 'Relieve', hint: 'Sombreado de cerros y cordillera' },
 ]
 
-export function LayerControl({ base, onBase, overlays, onOverlays, basins, onBasins }: Props) {
+export function LayerControl({ base, onBase, overlays, onOverlays, basins, onBasins, canals, onCanals, canalsError }: Props) {
   return (
     <Popover>
       <PopoverTrigger
@@ -80,6 +83,15 @@ export function LayerControl({ base, onBase, overlays, onOverlays, basins, onBas
               <span className="block text-xs text-muted-foreground">Cuencas, subcuencas y subsubcuencas de la Región Metropolitana</span>
             </span>
             <Switch checked={basins} onCheckedChange={(v) => onBasins(Boolean(v))} />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-1 py-1.5">
+            <span>
+              <span className="block text-sm font-medium">Canales de riego (RM)</span>
+              <span className="block text-xs text-muted-foreground">
+                {canalsError ? 'No se pudo cargar la capa' : 'Red de canales DGA; los matrices en tono más oscuro'}
+              </span>
+            </span>
+            <Switch checked={canals} onCheckedChange={(v) => onCanals(Boolean(v))} />
           </label>
         </fieldset>
       </PopoverContent>

@@ -24,8 +24,10 @@ import {
   parseCatalog,
   unionBBox,
   visibleUnits,
+  CANALS_FILE,
   type BasinCollection,
   type BasinState,
+  type CanalCollection,
   type BBox,
   type LimitCollection,
 } from '@/lib/basins'
@@ -83,6 +85,8 @@ export function Visor() {
       }).then(parseCatalog),
     swrOpts,
   )
+  const [canalsOn, setCanalsOn] = useState(false)
+  const canalsSwr = useSWR<CanalCollection>(canalsOn ? CANALS_FILE : null, fetcher, swrOpts)
   const levelUnits = unitsSwr.data?.features
   const limitAreas = useMemo(() => (limitSwr.data ? indexAreas(limitSwr.data.features) : []), [limitSwr.data])
   const matchUnits = useMemo(
@@ -275,6 +279,7 @@ export function Visor() {
                   setBasin((s) => ({ ...s, selected: code }))
                 }}
                 fitTo={fitTo}
+                canals={canalsOn ? (canalsSwr.data ?? null) : null}
               />
             )}
             {!(meta && collection) && <Skeleton className="absolute inset-0 rounded-none" />}
@@ -290,6 +295,9 @@ export function Visor() {
                   setBasin((s) => (on ? { ...s, active: true } : { ...s, active: false, cuenca: null, subcuenca: null, selected: null }))
                   if (on) setSelectedId(null)
                 }}
+                canals={canalsOn}
+                onCanals={setCanalsOn}
+                canalsError={Boolean(canalsSwr.error)}
               />
               <button
                 type="button"
