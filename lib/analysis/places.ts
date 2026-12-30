@@ -1,26 +1,31 @@
 import { normalize } from '../format.ts'
 import type { Station } from '../types.ts'
 
-export type PlaceKind = 'estacion' | 'rio' | 'cuenca' | 'subcuenca' | 'subsubcuenca' | 'region'
+export type PlaceKind = 'estacion' | 'rio' | 'estero' | 'cuenca' | 'subcuenca' | 'subsubcuenca' | 'region'
 
-/** Orden de los grupos en el buscador ¿Dónde?. */
+/** Orden de los grupos en el buscador ¿Dónde?: de lo más general a lo más específico. */
 export const PLACE_KINDS: { kind: PlaceKind; label: string }[] = [
-  { kind: 'estacion', label: 'Estaciones' },
-  { kind: 'rio', label: 'Ríos o esteros' },
+  { kind: 'region', label: 'Región' },
   { kind: 'cuenca', label: 'Cuencas' },
   { kind: 'subcuenca', label: 'Subcuencas' },
   { kind: 'subsubcuenca', label: 'Subsubcuencas' },
-  { kind: 'region', label: 'Región' },
+  { kind: 'rio', label: 'Ríos' },
+  { kind: 'estero', label: 'Esteros y quebradas' },
+  { kind: 'estacion', label: 'Estaciones' },
 ]
 
 export const KIND_SINGULAR: Record<PlaceKind, string> = {
   estacion: 'Estación',
-  rio: 'Río o estero',
+  rio: 'Río',
+  estero: 'Estero o quebrada',
   cuenca: 'Cuenca',
   subcuenca: 'Subcuenca',
   subsubcuenca: 'Subsubcuenca',
   region: 'Región',
 }
+
+/** Lugares que se resuelven con los metadatos de las estaciones, sin cartografía. */
+export const isNonSpatialKind = (k: PlaceKind | null) => k === 'estacion' || k === 'rio' || k === 'estero'
 
 export type Place = {
   /** `<tipo>:<clave>`; es lo que se guarda en la URL */
@@ -44,7 +49,7 @@ export function placeKindOf(id: string): PlaceKind | null {
 /** Los lugares territoriales requieren cargar la cartografía; estaciones y ríos no. */
 export const isTerritorial = (id: string | null) => {
   const k = id ? placeKindOf(id) : null
-  return k != null && k !== 'estacion' && k !== 'rio'
+  return k != null && !isNonSpatialKind(k as PlaceKind)
 }
 
 export function stationPlaces(stations: readonly Station[]): Place[] {
@@ -61,7 +66,7 @@ export function stationPlaces(stations: readonly Station[]): Place[] {
 const STOP = new Set(['antes', 'despues', 'en', 'entre', 'aguas', 'junta', 'desembocadura', 'bajo', 'sobre', 'y', 'a', 'despues.'])
 
 /** "Rio Maipo Despues de Estero Manzanito" → { key: "rio maipo", label: "Río Maipo" } */
-export function riverOf(name: string): { key: string; label: string } | null {
+export function riverOf(name: string): { key: string; label: string; kind: 'rio' | 'estero' } | null {
   const tokens = name.replace(/\(.*$/, '').trim().split(/\s+/)
   const first = normalize(tokens[0] ?? '')
   if (first !== 'rio' && first !== 'estero' && first !== 'quebrada') return null
@@ -72,22 +77,22 @@ export function riverOf(name: string): { key: string; label: string } | null {
   }
   if (kept.length < 2) return null
   const label = kept.map((t, i) => (i === 0 && normalize(t) === 'rio' ? 'Río' : t)).join(' ')
-  return { key: normalize(kept.join(' ')), label }
+  return { key: normalize(kept.join(' ')), label, kind: first === 'rio' ? 'rio' : 'estero' }
 }
 
 /** Ríos y esteros deducidos del nombre de la estación, no de una capa hidrográfica. */
 export function riverPlaces(stations: readonly Station[]): Place[] {
-  const groups = new Map<string, { label: string; ids: string[] }>()
+  const groups = new Map<string, { label: string; kind: 'rio' | 'estero'; ids: string[] }>()
   for (const s of stations) {
     const r = riverOf(s.n)
     if (!r) continue
     const g = groups.get(r.key)
     if (g) g.ids.push(s.id)
-    else groups.set(r.key, { label: r.label, ids: [s.id] })
+    else groups.set(r.key, { label: r.label, kind: r.kind, ids: [s.id] })
   }
   return [...groups.entries()].map(([key, g]) => ({
-    id: placeId('rio', key),
-    kind: 'rio' as const,
+    id: placeId(g.kind, key),
+    kind: g.kind,
     label: g.label,
     stations: g.ids,
     norm: normalize(g.label),

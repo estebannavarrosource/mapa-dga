@@ -5,6 +5,7 @@ import useSWR from 'swr'
 import { candidateStations } from '@/lib/analysis/scope'
 import {
   KIND_SINGULAR,
+  isNonSpatialKind,
   placeId,
   placeKindOf,
   riverPlaces,
@@ -79,7 +80,7 @@ export function usePlaces(meta: Meta, enableCatalog: boolean) {
 
 /** Etiqueta de un lugar a partir de su id, aunque el catálogo aún no esté cargado. */
 export function usePlaceLabel(meta: Meta, id: string | null) {
-  const needsCatalog = id != null && placeKindOf(id) != null && !['estacion', 'rio'].includes(placeKindOf(id) as string)
+  const needsCatalog = id != null && placeKindOf(id) != null && !isNonSpatialKind(placeKindOf(id))
   const places = usePlaces(meta, needsCatalog)
   return useMemo(() => {
     if (!id) return null
@@ -96,7 +97,7 @@ export function usePlaceLabel(meta: Meta, id: string | null) {
  */
 export function usePlaceStations(meta: Meta, place: string | null) {
   const kind = place ? placeKindOf(place) : null
-  const territorial = kind != null && kind !== 'estacion' && kind !== 'rio'
+  const territorial = kind != null && !isNonSpatialKind(kind)
   const level = territorial && kind !== 'region' ? (kind as BasinLevel) : null
   const file = level ? BASIN_LEVELS.find((l) => l.value === level)?.file ?? null : null
   const limit = useSWR<LimitCollection>(territorial ? REGION_LIMIT_FILE : null, fetcher, SWR)
@@ -105,7 +106,7 @@ export function usePlaceStations(meta: Meta, place: string | null) {
   return useMemo(() => {
     if (!place || !kind) return { ids: null as string[] | null, loading: false, error: false }
     if (kind === 'estacion') return { ids: [place.slice(4)], loading: false, error: false }
-    if (kind === 'rio') {
+    if (kind === 'rio' || kind === 'estero') {
       const r = riverPlaces(meta.stations).find((p) => p.id === place)
       return { ids: r?.stations ?? [], loading: false, error: false }
     }

@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from 'react'
 import { MapPin, Search, X } from 'lucide-react'
-import { KIND_SINGULAR, PLACE_KINDS, placeKindOf, searchPlaces, type Place } from '@/lib/analysis/places'
+import { KIND_SINGULAR, PLACE_KINDS, isNonSpatialKind, placeKindOf, searchPlaces, type Place } from '@/lib/analysis/places'
 import type { Meta } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -20,14 +20,14 @@ export function PlaceSearch({ meta, value, onChange, allowedStations }: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const listId = useId()
-  const places = usePlaces(meta, open || (value != null && placeKindOf(value) !== 'estacion' && placeKindOf(value) !== 'rio'))
+  const places = usePlaces(meta, open || (value != null && !isNonSpatialKind(placeKindOf(value))))
   const selected = usePlaceLabel(meta, value)
 
   const usable = useMemo(
     () => (allowedStations ? places.filter((p) => p.kind === 'cuenca' || p.kind === 'subcuenca' || p.kind === 'subsubcuenca' || p.kind === 'region' || p.stations.some((s) => allowedStations.has(s))) : places),
     [places, allowedStations],
   )
-  const results = useMemo(() => searchPlaces(usable, query, query ? 6 : 4), [usable, query])
+  const results = useMemo(() => searchPlaces(usable, query, query ? 6 : 3), [usable, query])
   const grouped = useMemo(
     () =>
       PLACE_KINDS.map((k) => ({ ...k, items: results.filter((r) => r.kind === k.kind) })).filter((g) => g.items.length),
@@ -72,7 +72,7 @@ export function PlaceSearch({ meta, value, onChange, allowedStations }: Props) {
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Estación, río, cuenca o código…"
+              placeholder="Región, cuenca, río, estación o código…"
               aria-label="Buscar lugar"
               aria-controls={listId}
               className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
