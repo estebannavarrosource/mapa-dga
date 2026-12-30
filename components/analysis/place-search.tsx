@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from 'react'
 import { MapPin, Search, X } from 'lucide-react'
-import { KIND_SINGULAR, PLACE_KINDS, isNonSpatialKind, placeKindOf, searchPlaces, type Place } from '@/lib/analysis/places'
+import { KIND_SINGULAR, PLACE_KINDS, isNonSpatialKind, placeKindOf, searchPlaces, type Place, type PlaceKind } from '@/lib/analysis/places'
 import type { Meta } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -19,6 +19,7 @@ type Props = {
 export function PlaceSearch({ meta, value, onChange, allowedStations }: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState<PlaceKind | null>(null)
   const listId = useId()
   const places = usePlaces(meta, open || (value != null && !isNonSpatialKind(placeKindOf(value))))
   const selected = usePlaceLabel(meta, value)
@@ -27,16 +28,20 @@ export function PlaceSearch({ meta, value, onChange, allowedStations }: Props) {
     () => (allowedStations ? places.filter((p) => p.kind === 'cuenca' || p.kind === 'subcuenca' || p.kind === 'subsubcuenca' || p.kind === 'region' || p.stations.some((s) => allowedStations.has(s))) : places),
     [places, allowedStations],
   )
-  const results = useMemo(() => searchPlaces(usable, query, query ? 6 : 3), [usable, query])
-  const grouped = useMemo(
-    () =>
-      PLACE_KINDS.map((k) => ({ ...k, items: results.filter((r) => r.kind === k.kind) })).filter((g) => g.items.length),
-    [results],
-  )
+  const results = useMemo(() => searchPlaces(usable, query, Infinity), [usable, query])
+  const grouped = useMemo(() => {
+    const preview = query ? 6 : 3
+    return PLACE_KINDS.map((k) => {
+      const all = results.filter((r) => r.kind === k.kind)
+      const items = expanded === k.kind ? all : all.slice(0, preview)
+      return { ...k, items, total: all.length }
+    }).filter((g) => g.total)
+  }, [results, query, expanded])
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
     setQuery('')
+    setExpanded(null)
   }
 
   const pick = (p: Place) => {
@@ -105,6 +110,15 @@ export function PlaceSearch({ meta, value, onChange, allowedStations }: Props) {
                     </li>
                   ))}
                 </ul>
+                {g.total > g.items.length && (
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(g.kind)}
+                    className="w-full px-3 py-1.5 text-left text-xs font-medium text-primary hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                  >
+                    Ver las {g.total} {g.label.toLowerCase()}
+                  </button>
+                )}
               </div>
             ))}
             <p className="border-t px-3 py-2 text-xs text-muted-foreground">
