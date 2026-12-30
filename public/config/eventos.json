@@ -1,0 +1,15 @@
+{
+  "_instrucciones": "Catálogo de eventos de contexto. Agregue objetos a 'eventos' sin modificar el código. Fechas en formato AAAA-MM-DD. 'estaciones' usa los identificadores de estación del visor y 'parametros' los nombres de parámetro; listas vacías significan que el evento se muestra en todas las estaciones o parámetros. Un evento no implica relación causal con las mediciones.",
+  "eventos": [
+    {
+      "id": "los-bronces-2026",
+      "nombre": "Contingencia Los Bronces",
+      "inicio": "2026-11-25",
+      "termino": null,
+      "descripcion": "Fecha de referencia de la contingencia informada en Los Bronces. Se incluye solo como contexto temporal para comparar mediciones antes y después de la fecha.",
+      "estaciones": [],
+      "parametros": [],
+      "fuente": null
+    }
+  ]
+}

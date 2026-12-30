@@ -1,9 +1,12 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { Download, Droplets, Expand } from 'lucide-react'
+import { ChartColumn, Download, Droplets, Expand, Map as MapIcon } from 'lucide-react'
+import { parseViewState, serializeViewState, type ViewState } from '@/lib/analysis/scope'
+import { EMPTY_ANALYSIS_FILTERS, type AnalysisFilters, type AnalysisTab } from '@/lib/analysis/types'
+import { cn } from '@/lib/utils'
 import { BODY_COLORS, BODY_DESCRIPTIONS, DEFAULT_FILTERS, applyFilters, fetcher } from '@/lib/data'
 import { download, stationListCsv } from '@/lib/csv'
 import { formatDay, formatInt } from '@/lib/format'
@@ -19,6 +22,17 @@ import { StationSearch } from './station-search'
 const MapView = dynamic(() => import('./map-view'), {
   ssr: false,
   loading: () => <Skeleton className="absolute inset-0 rounded-none" />,
+})
+
+// El módulo estadístico se descarga solo al abrir la vista de análisis.
+const AnalysisView = dynamic(() => import('@/components/analysis/analysis-view'), {
+  ssr: false,
+  loading: () => (
+    <div className="mx-auto w-full max-w-[1800px] p-4" role="status">
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="mt-4 h-64 w-full" />
+    </div>
+  ),
 })
 
 export function Visor() {
@@ -58,6 +72,60 @@ export function Visor() {
     resetView.current = fn
   }, [])
 
+  const [view, setView] = useState<ViewState['view']>('mapa')
+  const [tab, setTab] = useState<AnalysisTab>('resumen')
+  const [aFilters, setAFilters] = useState<AnalysisFilters>(EMPTY_ANALYSIS_FILTERS)
+  const [compare, setCompare] = useState<string[]>([])
+  const urlLoaded = useRef(false)
+
+  useEffect(() => {
+    const s = parseViewState(window.location.search)
+    setView(s.view)
+    setTab(s.tab)
+    setAFilters(s.filters)
+    setCompare(s.compare)
+    const sel = new URLSearchParams(window.location.search).get('sel')
+    if (sel) setSelectedId(sel)
+    urlLoaded.current = true
+  }, [])
+
+  useEffect(() => {
+    if (!urlLoaded.current) return
+    const q = serializeViewState({ view, tab, filters: aFilters, compare })
+    const p = new URLSearchParams(q)
+    if (selectedId) p.set('sel', selectedId)
+    const str = p.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${str ? `?${str}` : ''}`)
+  }, [view, tab, aFilters, compare, selectedId])
+
+  const goView = useCallback((v: ViewState['view']) => {
+    setView(v)
+    // el mapa permanece montado: al volver se recalcula su tamaño conservando posición y zoom
+    if (v === 'mapa') requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))
+    window.scrollTo({ top: 0 })
+  }, [])
+
+  const analyzeStation = useCallback(
+    (id: string, param: number | null) => {
+      setAFilters((f) => ({ ...f, stations: [id], param: param ?? f.param }))
+      setTab('resumen')
+      goView('analisis')
+    },
+    [goView],
+  )
+
+  const toggleCompare = useCallback((id: string) => {
+    setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
+  }, [])
+
+  const showOnMap = useCallback(
+    (id: string) => {
+      setSelectedId(id)
+      goView('mapa')
+    },
+    [goView],
+  )
+
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
       <header className="bg-header text-header-foreground">
@@ -73,14 +141,39 @@ export function Visor() {
                 : 'Cargando datos…'}
             </p>
           </div>
+          <nav aria-label="Vistas principales" className="hidden sm:block">
+            <ViewSwitch view={view} onView={goView} />
+          </nav>
           <AboutDialog meta={meta} />
         </div>
+        <nav aria-label="Vistas principales" className="px-4 pb-3 sm:hidden">
+          <ViewSwitch view={view} onView={goView} />
+        </nav>
       </header>
 
       {metaError ? (
         <p className="p-6 text-sm text-destructive">No se pudieron cargar los datos. Intenta recargar la página.</p>
       ) : (
-        <main className="mx-auto flex w-full max-w-[1800px] min-h-0 flex-1 flex-col lg:flex-row">
+        <>
+        {view === 'analisis' && meta && (
+          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
+            <AnalysisView
+              meta={meta}
+              summary={summary}
+              tab={tab}
+              onTab={setTab}
+              filters={aFilters}
+              onFilters={setAFilters}
+              compare={compare}
+              onCompare={setCompare}
+              onShowOnMap={showOnMap}
+            />
+          </main>
+        )}
+        <main
+          hidden={view !== 'mapa'}
+          className={cn('mx-auto w-full max-w-[1800px] min-h-0 flex-1 flex-col lg:flex-row', view === 'mapa' ? 'flex' : 'hidden')}
+        >
           <section aria-label="Mapa de estaciones" className="relative h-[58dvh] min-h-[360px] flex-1 lg:h-auto">
             {meta && collection && (
               <MapView
@@ -141,6 +234,9 @@ export function Visor() {
                 station={selected}
                 filters={filters}
                 onBack={() => setSelectedId(null)}
+                onAnalyze={(p) => analyzeStation(selected.id, p)}
+                onCompare={() => toggleCompare(selected.id)}
+                inComparison={compare.includes(selected.id)}
               />
             ) : (
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
@@ -180,7 +276,34 @@ export function Visor() {
             )}
           </aside>
         </main>
+        </>
       )}
+    </div>
+  )
+}
+
+function ViewSwitch({ view, onView }: { view: ViewState['view']; onView: (v: ViewState['view']) => void }) {
+  const items: { value: ViewState['view']; label: string; Icon: typeof MapIcon }[] = [
+    { value: 'mapa', label: 'Mapa', Icon: MapIcon },
+    { value: 'analisis', label: 'Análisis estadístico', Icon: ChartColumn },
+  ]
+  return (
+    <div className="flex rounded-lg bg-white/10 p-0.5">
+      {items.map(({ value, label, Icon }) => (
+        <button
+          key={value}
+          type="button"
+          aria-current={view === value ? 'page' : undefined}
+          onClick={() => onView(value)}
+          className={cn(
+            'flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-header-foreground',
+            view === value ? 'bg-card text-primary' : 'text-header-foreground/85 hover:bg-white/10',
+          )}
+        >
+          <Icon className="size-4" aria-hidden />
+          {label}
+        </button>
+      ))}
     </div>
   )
 }

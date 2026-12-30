@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import useSWR from 'swr'
-import { ArrowLeft, Download, MapPinOff, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ChartColumn, Check, Download, MapPinOff, Plus, TriangleAlert } from 'lucide-react'
 import { BODY_COLORS, fetcher, periodCutoff, referenceDay } from '@/lib/data'
 import { download, slug, stationDataCsv } from '@/lib/csv'
 import { formatDateTime, formatDay, formatInt, formatNumber, formatReading } from '@/lib/format'
@@ -20,6 +20,10 @@ type Props = {
   station: Station
   filters: Filters
   onBack: () => void
+  /** abre el análisis estadístico con esta estación y el parámetro visible */
+  onAnalyze?: (paramIdx: number | null) => void
+  onCompare?: () => void
+  inComparison?: boolean
 }
 
 function pickDefault(meta: Meta, entries: [number, number, number, number][], preferred: number | null) {
@@ -29,7 +33,7 @@ function pickDefault(meta: Meta, entries: [number, number, number, number][], pr
   return [...entries].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 
-export function StationDetail({ meta, summary, station, filters, onBack }: Props) {
+export function StationDetail({ meta, summary, station, filters, onBack, onAnalyze, onCompare, inComparison }: Props) {
   const entries = summary?.[station.id] ?? []
   const { data: history, error, isLoading } = useSWR<History>(`/data/h/${station.id}.json`, fetcher, {
     revalidateOnFocus: false,
@@ -102,6 +106,31 @@ export function StationDetail({ meta, summary, station, filters, onBack }: Props
             {formatInt(station.r)} mediciones · {formatDay(station.f)} a {formatDay(station.l)}
           </p>
         </div>
+        {(onAnalyze || onCompare) && entries.length > 0 && (
+          <div className="grid grid-cols-2 gap-2">
+            {onAnalyze && (
+              <button
+                type="button"
+                onClick={() => onAnalyze(paramIdx)}
+                className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <ChartColumn className="size-4" aria-hidden />
+                Analizar estación
+              </button>
+            )}
+            {onCompare && (
+              <button
+                type="button"
+                onClick={onCompare}
+                aria-pressed={inComparison}
+                className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:text-primary"
+              >
+                {inComparison ? <Check className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
+                {inComparison ? 'En comparación' : 'Agregar a comparación'}
+              </button>
+            )}
+          </div>
+        )}
         {!station.loc && (
           <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
             <MapPinOff className="mt-0.5 size-4 shrink-0" aria-hidden />
