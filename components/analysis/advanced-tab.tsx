@@ -14,22 +14,26 @@ import type { Meta } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { BoxPlot } from './box-plot'
 import { Ecdf, Histogram } from './distribution-charts'
+import { HeatmapSection } from './heatmap-tab'
+import { Overview } from './summary-tab'
 import { RecordsDialog } from './records-dialog'
 import { SeriesChart } from './series-chart'
 import { ChartFrame, Check, Disclaimer, Empty, ExportButton, Loading, Notice, Panel, Segmented, SmallButton, seriesColor, SERIES_SHAPES } from './shared'
 
-type Section = 'anomalias' | 'descriptiva' | 'cobertura' | 'graficos' | 'tendencias'
+type Section = 'anomalias' | 'descriptiva' | 'cobertura' | 'graficos' | 'tendencias' | 'calor' | 'general'
 const SECTIONS: { value: Section; label: string }[] = [
   { value: 'anomalias', label: 'Fuera del comportamiento histórico' },
   { value: 'descriptiva', label: 'Estadística descriptiva' },
   { value: 'cobertura', label: 'Cobertura' },
   { value: 'graficos', label: 'Visualizaciones' },
   { value: 'tendencias', label: 'Tendencias' },
+  { value: 'calor', label: 'Mapa de calor' },
+  { value: 'general', label: 'Resumen de cobertura' },
 ]
 
 type Props = { meta: Meta; filters: AnalysisFilters }
 
-export function AdvancedTab({ meta, filters }: Props) {
+export function AdvancedTab({ meta, filters, onShowOnMap }: Props & { onShowOnMap: (id: string) => void }) {
   const [section, setSection] = useState<Section>('anomalias')
   return (
     <div className="flex flex-col gap-4">
@@ -41,6 +45,8 @@ export function AdvancedTab({ meta, filters }: Props) {
       {section === 'cobertura' && <Coverage meta={meta} filters={filters} />}
       {section === 'graficos' && <Charts meta={meta} filters={filters} />}
       {section === 'tendencias' && <Trends meta={meta} filters={filters} />}
+      {section === 'calor' && <HeatmapSection meta={meta} filters={filters} onShowOnMap={onShowOnMap} />}
+      {section === 'general' && <Overview meta={meta} filters={filters} />}
     </div>
   )
 }

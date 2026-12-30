@@ -11,14 +11,13 @@ import { cn } from '@/lib/utils'
 import { AdvancedTab } from './advanced-tab'
 import { CompareTab } from './compare-tab'
 import { FilterBar } from './filter-bar'
-import { HeatmapTab } from './heatmap-tab'
-import { SummaryTab } from './summary-tab'
+import { ConsultaTab } from './consulta-tab'
+import { useEffectiveFilters } from './use-places'
 import { Notice } from './shared'
 
 const TABS: { value: AnalysisTab; label: string }[] = [
-  { value: 'resumen', label: 'Resumen' },
+  { value: 'consulta', label: 'Consulta' },
   { value: 'comparar', label: 'Comparar' },
-  { value: 'calor', label: 'Mapa de calor' },
   { value: 'avanzado', label: 'Análisis avanzado' },
 ]
 
@@ -39,6 +38,10 @@ export default function AnalysisView({ meta, summary, tab, onTab, filters, onFil
   const status = useEngineStatus()
   const events = useEvents()
   const [copied, setCopied] = useState(false)
+  const { effective, loading: placeLoading, error: placeError } = useEffectiveFilters(meta, filters)
+  // Las pestañas editan filtros efectivos; si el lugar está activo se conserva y no se congela en estaciones.
+  const onEffective = (f: AnalysisFilters) =>
+    onFilters(filters.place && f.stations === effective.stations ? { ...f, stations: filters.stations } : f)
 
   const share = async () => {
     try {
@@ -82,7 +85,7 @@ export default function AnalysisView({ meta, summary, tab, onTab, filters, onFil
         </button>
       </div>
 
-      <FilterBar meta={meta} summary={summary} filters={filters} onChange={onFilters} />
+      <FilterBar meta={meta} summary={summary} filters={filters} effective={effective} onChange={onFilters} />
 
       <div id="analysis-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
         {status.state === 'error' ? (
@@ -100,14 +103,21 @@ export default function AnalysisView({ meta, summary, tab, onTab, filters, onFil
               </div>
             )}
           </div>
-        ) : tab === 'resumen' ? (
-          <SummaryTab meta={meta} summary={summary} filters={filters} onFilters={onFilters} events={events} onShowOnMap={onShowOnMap} />
+        ) : tab === 'consulta' ? (
+          <ConsultaTab
+            meta={meta}
+            filters={filters}
+            effective={effective}
+            placeLoading={placeLoading}
+            placeError={placeError}
+            onFilters={onFilters}
+            events={events}
+            onShowOnMap={onShowOnMap}
+          />
         ) : tab === 'comparar' ? (
-          <CompareTab meta={meta} filters={filters} compare={compare} onCompare={onCompare} events={events} />
-        ) : tab === 'calor' ? (
-          <HeatmapTab meta={meta} filters={filters} onShowOnMap={onShowOnMap} />
+          <CompareTab meta={meta} filters={effective} compare={compare} onCompare={onCompare} events={events} />
         ) : (
-          <AdvancedTab meta={meta} filters={filters} />
+          <AdvancedTab meta={meta} filters={effective} onShowOnMap={onShowOnMap} />
         )}
       </div>
     </div>

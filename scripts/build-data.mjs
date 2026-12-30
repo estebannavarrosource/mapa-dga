@@ -5,7 +5,8 @@
 //   public/data/h/<id>.json      -> historial de una estación (se carga bajo demanda)
 //
 // No se inventan ni corrigen datos: las coordenadas inválidas se descartan y
-// las unidades, valores y comparadores originales se conservan.
+// las unidades, valores y comparadores originales se conservan. Solo se
+// descartan filas imposibles: sin fecha, o con fecha posterior a hoy.
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { read, utils } from 'xlsx'
@@ -161,8 +162,17 @@ function parseValor(valor, tipo) {
   return { v: null, c: 0, x: s }
 }
 
+// Una medición no puede ser posterior al día en que se genera el visor: esas
+// filas se descartan (y se informan al final) para no mostrar fechas futuras.
+const buildDay = Math.floor(Date.now() / 86400000)
+const futureRows = []
+
 for (const r of datosRaw) {
   if (r.Fecha == null || !r.Parametro) continue
+  if (Math.floor(Number(r.Fecha) - 25569) > buildDay) {
+    futureRows.push([r.PuntoMonitoreo, r.Parametro, Number(r.Fecha) - 25569])
+    continue
+  }
   const s = ensureStation(r.Origen, r.PuntoMonitoreo)
   const p = ensureParam(r.Parametro, r.UnidadMedida)
   const { v, c, x } = parseValor(r.Valor, r.ValorTipo)
@@ -310,6 +320,8 @@ writeFileSync(join(OUT, 'stations.geojson'), JSON.stringify({ type: 'FeatureColl
 const toISO = (d) => new Date(d * 86400000).toISOString().slice(0, 10)
 console.log(`Estaciones con datos: ${metaStations.length} (con ubicación válida: ${features.length})`)
 console.log(`Coordenadas inválidas descartadas: ${invalidCoords} · fuera del área: ${outOfArea.length}`)
+console.log(`Mediciones con fecha posterior a hoy descartadas: ${futureRows.length}`)
+futureRows.slice(0, 10).forEach(([punto, param, t]) => console.log('   fecha futura:', punto, '|', param, '|', toISO(t)))
 outOfArea.slice(0, 10).forEach((o) => console.log('   fuera de área:', o.join(' | ')))
 console.log(`Parámetros: ${params.length} · Mediciones: ${totalRows} · Rango: ${toISO(globalMin)} → ${toISO(globalMax)}`)
 console.log('Estaciones sin ubicación:', metaStations.filter((s) => !s.loc).map((s) => `${s.o}|${s.n}`))

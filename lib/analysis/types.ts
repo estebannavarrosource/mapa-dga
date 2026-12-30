@@ -3,7 +3,7 @@ import type { Describe } from '../stats/core'
 import type { Obs } from '../stats/series'
 import type { TrendResult } from '../stats/trend'
 
-export type AnalysisTab = 'resumen' | 'comparar' | 'calor' | 'avanzado'
+export type AnalysisTab = 'consulta' | 'comparar' | 'avanzado'
 
 export type AnalysisPeriod = 'all' | '30d' | '1y' | '5y' | '10y' | 'custom'
 
@@ -11,6 +11,9 @@ export type AnalysisPeriod = 'all' | '30d' | '1y' | '5y' | '10y' | 'custom'
 export type AnalysisFilters = {
   origins: string[]
   bodies: string[]
+  /** lugar elegido en "¿Dónde?": `est:<id>`, `rio:<clave>`, `region:<cod>`, `cuenca:<cod>`, `subcuenca:<cod>`, `subsubcuenca:<cod>` */
+  place: string | null
+  /** selección explícita de estaciones (enlaces antiguos y comparación) */
   stations: string[]
   param: number | null
   period: AnalysisPeriod
@@ -25,6 +28,7 @@ export type AnalysisFilters = {
 export const EMPTY_ANALYSIS_FILTERS: AnalysisFilters = {
   origins: [],
   bodies: [],
+  place: null,
   stations: [],
   param: null,
   period: 'all',
@@ -132,7 +136,34 @@ export type RecordRow = [number, number, number, number | null, number, string |
 
 export type RecordsResult = { total: number; rows: RecordRow[]; truncated: boolean }
 
+/**
+ * Última medición de una serie (estación × parámetro) dentro de la ventana,
+ * con la medición numérica inmediatamente anterior (en todo el historial).
+ */
+export type LatestRow = {
+  s: number
+  p: number
+  t: number
+  v: number | null
+  c: number
+  text: string | null
+  /** medición numérica anterior */
+  pt: number | null
+  pv: number | null
+  pc: number
+  /** mediciones de la serie dentro de la ventana */
+  n: number
+  /** últimas mediciones cuantificadas hasta la última, para el minigráfico */
+  spark: [number, number][]
+}
+
+export type LatestResult = { rows: LatestRow[]; total: number }
+
 export type EngineQueries = {
+  latest: {
+    payload: Scope & { limit: number; perStation: number; spark: number }
+    result: LatestResult
+  }
   count: { payload: Scope; result: CountResult }
   overview: { payload: Scope; result: OverviewResult }
   series: { payload: SeriesPayload; result: Obs[] }

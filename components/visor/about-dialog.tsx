@@ -2,6 +2,7 @@
 
 import { Info } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { referenceDay } from '@/lib/data'
 import { formatDay, formatInt } from '@/lib/format'
 import type { Meta } from '@/lib/types'
 
@@ -52,7 +53,7 @@ export function AboutDialog({ meta }: { meta: Meta | undefined }) {
                   <li>
                     {formatInt(meta.totals.rows)} mediciones de {formatInt(meta.totals.params)} parámetros en{' '}
                     {formatInt(meta.totals.stations)} estaciones, entre {formatDay(meta.range.min)} y{' '}
-                    {formatDay(meta.range.max)}.
+                    {formatDay(referenceDay(meta))}.
                   </li>
                   <li>
                     {formatInt(withoutLocation)} estaciones no tienen una ubicación válida en el reporte: no aparecen en

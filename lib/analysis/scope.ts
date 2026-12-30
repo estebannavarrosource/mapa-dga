@@ -12,7 +12,7 @@ export const ANALYSIS_PERIODS: { value: AnalysisPeriod; label: string; days: num
   { value: '1y', label: '1 año', days: 365 },
   { value: '5y', label: '5 años', days: Math.round(5 * 365.25) },
   { value: '10y', label: '10 años', days: Math.round(10 * 365.25) },
-  { value: 'all', label: 'Todo', days: null },
+  { value: 'all', label: 'Histórico', days: null },
 ]
 
 /** Ventana semiabierta [from, to) en días. Las fechas "hasta" se incluyen completas. */
@@ -86,6 +86,7 @@ export function activeFilterCount(f: AnalysisFilters) {
   return (
     f.origins.length +
     f.bodies.length +
+    (f.place ? 1 : 0) +
     f.stations.length +
     (f.param != null ? 1 : 0) +
     (f.period !== 'all' ? 1 : 0) +
@@ -104,24 +105,34 @@ export type ViewState = {
   compare: string[]
 }
 
-const TABS: AnalysisTab[] = ['resumen', 'comparar', 'calor', 'avanzado']
+/** Los enlaces compartidos antes del rediseño usaban `resumen` y `calor`. */
+const TAB_ALIASES: Record<string, AnalysisTab> = {
+  consulta: 'consulta',
+  resumen: 'consulta',
+  comparar: 'comparar',
+  avanzado: 'avanzado',
+  calor: 'avanzado',
+}
 const PERIODS: AnalysisPeriod[] = ['all', '30d', '1y', '5y', '10y', 'custom']
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
 const num = (v: string | null) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null)
 
 export function parseViewState(search: string): ViewState {
   const q = new URLSearchParams(search)
-  const tab = q.get('tab') as AnalysisTab
+  const tab = TAB_ALIASES[q.get('tab') ?? ''] ?? 'consulta'
   const period = q.get('per') as AnalysisPeriod
+  const legacyStations = list(q.get('est'))
+  const place = q.get('lugar') || (legacyStations.length === 1 ? `est:${legacyStations[0]}` : null)
   return {
     view: q.get('vista') === 'analisis' ? 'analisis' : 'mapa',
-    tab: TABS.includes(tab) ? tab : 'resumen',
+    tab,
     compare: list(q.get('cmp')),
     filters: {
       ...EMPTY_ANALYSIS_FILTERS,
       origins: list(q.get('org')),
       bodies: list(q.get('tipo')),
-      stations: list(q.get('est')),
+      place,
+      stations: q.get('lugar') || legacyStations.length === 1 ? [] : legacyStations,
       param: num(q.get('par')),
       period: PERIODS.includes(period) ? period : 'all',
       from: num(q.get('desde')),
@@ -137,11 +148,12 @@ export function serializeViewState(s: ViewState) {
   const q = new URLSearchParams()
   if (s.view === 'analisis') {
     q.set('vista', 'analisis')
-    if (s.tab !== 'resumen') q.set('tab', s.tab)
+    if (s.tab !== 'consulta') q.set('tab', s.tab)
   }
   const f = s.filters
   if (f.origins.length) q.set('org', f.origins.join(','))
   if (f.bodies.length) q.set('tipo', f.bodies.join(','))
+  if (f.place) q.set('lugar', f.place)
   if (f.stations.length) q.set('est', f.stations.join(','))
   if (f.param != null) q.set('par', String(f.param))
   if (f.period !== 'all') q.set('per', f.period)
