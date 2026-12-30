@@ -31,6 +31,19 @@ export function parseCatalog(text: string): CatalogEntry[] {
 }
 export const BASIN_ATTRIBUTION = 'DGA · BNA 2000 / SUBDERE · DPA 2023'
 
+/** Generado con scripts/build-canales.mjs: canales con algún tramo dentro de la RM. */
+export const CANALS_FILE = '/geo/rm/canales-riego.geojson'
+export const CANALS_ATTRIBUTION = 'Canales de riego: DGA'
+
+export type CanalProps = {
+  cod: string
+  nombre: string | null
+  tipo: string | null
+  fuente: string | null
+  long_m: number | null
+}
+export type CanalCollection = GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.MultiLineString, CanalProps>
+
 export type BasinProps = {
   nivel: BasinLevel
   codigo_bna: string
