@@ -12,8 +12,26 @@ import { download, stationListCsv } from '@/lib/csv'
 import { formatDay, formatInt } from '@/lib/format'
 import type { Filters, Meta, Summary } from '@/lib/types'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { BaseStyle, Overlays, StationCollection } from './map-view'
+import {
+  BASIN_LEVELS,
+  CATALOG_FILE,
+  DEFAULT_BASIN_STATE,
+  REGION_LIMIT_FILE,
+  assignStations,
+  bbox,
+  indexAreas,
+  matchesCode,
+  parseCatalog,
+  unionBBox,
+  visibleUnits,
+  type BasinCollection,
+  type BasinState,
+  type BBox,
+  type LimitCollection,
+} from '@/lib/basins'
+import type { BaseStyle, BasinLayer, Overlays, StationCollection } from './map-view'
 import { AboutDialog } from './about-dialog'
+import { BasinsPanel } from './basins-panel'
 import { FiltersPanel } from './filters-panel'
 import { LayerControl } from './layer-control'
 import { StationDetail } from './station-detail'
@@ -49,7 +67,72 @@ export function Visor() {
   const resetView = useRef<() => void>(() => {})
   const panelRef = useRef<HTMLElement>(null)
 
-  const filtered = useMemo(() => (meta ? applyFilters(meta, summary, filters) : []), [meta, summary, filters])
+  // Capa de unidades hidrográficas: cada archivo se descarga solo al activarla y por nivel.
+  const [basin, setBasin] = useState<BasinState>(DEFAULT_BASIN_STATE)
+  const [fitTo, setFitTo] = useState<{ bounds: BBox; key: number } | null>(null)
+  const swrOpts = { revalidateOnFocus: false, shouldRetryOnError: false }
+  const levelFile = BASIN_LEVELS.find((l) => l.value === basin.level)!.file
+  const limitSwr = useSWR<LimitCollection>(basin.active ? REGION_LIMIT_FILE : null, fetcher, swrOpts)
+  const unitsSwr = useSWR<BasinCollection>(basin.active ? levelFile : null, fetcher, swrOpts)
+  const catalogSwr = useSWR(
+    basin.active ? CATALOG_FILE : null,
+    (u: string) =>
+      fetch(u).then((r) => {
+        if (!r.ok) throw new Error(`No se pudo cargar ${u}`)
+        return r.text()
+      }).then(parseCatalog),
+    swrOpts,
+  )
+  const levelUnits = unitsSwr.data?.features
+  const limitAreas = useMemo(() => (limitSwr.data ? indexAreas(limitSwr.data.features) : []), [limitSwr.data])
+  const matchUnits = useMemo(
+    () => (levelUnits ? indexAreas(visibleUnits(levelUnits, { level: basin.level, includeBorder: basin.includeBorder, cuenca: null, subcuenca: null })) : []),
+    [levelUnits, basin.level, basin.includeBorder],
+  )
+  const basinMatches = useMemo(() => {
+    if (!basin.active || !meta || !limitAreas.length || !matchUnits.length) return new Map()
+    const pts = meta.stations.filter((s) => s.loc && s.x != null && s.y != null).map((s) => ({ id: s.id, x: s.x!, y: s.y! }))
+    return assignStations(pts, limitAreas, matchUnits)
+  }, [basin.active, meta, limitAreas, matchUnits])
+  const shownUnits = useMemo(() => (levelUnits ? visibleUnits(levelUnits, basin) : []), [levelUnits, basin])
+  const basinCodes = useMemo(() => {
+    if (!basin.active || !levelUnits) return null
+    if (basin.selected) return [basin.selected]
+    if (basin.cuenca || basin.subcuenca) return shownUnits.map((f) => f.properties.codigo_bna)
+    return null
+  }, [basin.active, basin.selected, basin.cuenca, basin.subcuenca, levelUnits, shownUnits])
+  const basinLayer = useMemo<BasinLayer | null>(
+    () =>
+      basin.active
+        ? { limit: limitSwr.data ?? null, units: { type: 'FeatureCollection', features: shownUnits }, selected: basin.selected }
+        : null,
+    [basin.active, basin.selected, limitSwr.data, shownUnits],
+  )
+  const fitUnit = useCallback(
+    (code: string) => {
+      const f = levelUnits?.find((u) => u.properties.codigo_bna === code)
+      if (f) setFitTo({ bounds: bbox(f.geometry), key: Date.now() })
+    },
+    [levelUnits],
+  )
+  const fitRegion = useCallback(() => {
+    const b = unionBBox(limitAreas.map((a) => a.box))
+    if (b) setFitTo({ bounds: b, key: Date.now() })
+  }, [limitAreas])
+  const regionFitted = useRef(false)
+  useEffect(() => {
+    if (basin.active && limitAreas.length && !regionFitted.current) {
+      regionFitted.current = true
+      fitRegion()
+    }
+    if (!basin.active) regionFitted.current = false
+  }, [basin.active, limitAreas, fitRegion])
+
+  const filtered = useMemo(() => {
+    const base = meta ? applyFilters(meta, summary, filters) : []
+    if (!basinCodes) return base
+    return base.filter((s) => basinCodes.some((c) => matchesCode(basinMatches.get(s.id), c)))
+  }, [meta, summary, filters, basinCodes, basinMatches])
   const visibleIds = useMemo(() => new Set(filtered.map((s) => s.id)), [filtered])
   const selected = useMemo(() => meta?.stations.find((s) => s.id === selectedId) ?? null, [meta, selectedId])
   const selectedCoords = useMemo<[number, number] | null>(
@@ -186,12 +269,28 @@ export function Visor() {
                 bounds={meta.bounds}
                 onSelect={onSelect}
                 onResetView={registerReset}
+                basins={basinLayer}
+                onSelectBasin={(code) => {
+                  setSelectedId(null)
+                  setBasin((s) => ({ ...s, selected: code }))
+                }}
+                fitTo={fitTo}
               />
             )}
             {!(meta && collection) && <Skeleton className="absolute inset-0 rounded-none" />}
 
             <div className="absolute left-3 top-3 z-10 flex gap-2">
-              <LayerControl base={base} onBase={setBase} overlays={overlays} onOverlays={setOverlays} />
+              <LayerControl
+                base={base}
+                onBase={setBase}
+                overlays={overlays}
+                onOverlays={setOverlays}
+                basins={basin.active}
+                onBasins={(on) => {
+                  setBasin((s) => (on ? { ...s, active: true } : { ...s, active: false, cuenca: null, subcuenca: null, selected: null }))
+                  if (on) setSelectedId(null)
+                }}
+              />
               <button
                 type="button"
                 onClick={() => resetView.current()}
@@ -248,6 +347,26 @@ export function Visor() {
                         Toca un punto del mapa o busca por nombre para ver cómo han cambiado las mediciones del agua en el tiempo.
                       </p>
                     </div>
+                    {basin.active && (
+                      <BasinsPanel
+                        meta={meta}
+                        state={basin}
+                        onChange={setBasin}
+                        catalog={catalogSwr.data}
+                        units={levelUnits}
+                        loading={!levelUnits && !unitsSwr.error}
+                        error={Boolean(unitsSwr.error || limitSwr.error)}
+                        onRetry={() => {
+                          unitsSwr.mutate()
+                          limitSwr.mutate()
+                          catalogSwr.mutate()
+                        }}
+                        matches={basinMatches}
+                        onSelectStation={onSelect}
+                        onFitUnit={fitUnit}
+                        onFitRegion={fitRegion}
+                      />
+                    )}
                     <StationSearch meta={meta} onSelect={onSelect} />
                     <FiltersPanel meta={meta} filters={filters} onChange={setFilters} shown={filtered.filter((s) => s.loc).length} />
                     <div className="space-y-2 border-t pt-4">

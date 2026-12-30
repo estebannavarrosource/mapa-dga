@@ -1,0 +1,82 @@
+﻿nivel;codigo_bna;nombre;nombre_bna;cod_cuenca;cod_subcuenca;cod_subsubcuenca;id_ide;cod_region_bna;rm_bna;area_total_km2;area_rm_km2
+cuenca;054;Río Aconcagua;Rio Aconcagua;054;;;CBNA_48;05;False;7333.8057;6.2033
+cuenca;055;Costeras entre Aconcagua y Maipo;Costeras entre Aconcagua y Maipo;055;;;CBNA_52;05;False;2306.859;0.4081
+cuenca;057;Río Maipo;Rio Maipo;057;;;CBNA_51;13,05;True;15273.1362;13853.5503
+cuenca;058;Costeras entre Maipo y Rapel;Costeras entre  Maipo y Rapel;058;;;CBNA_55;13,05;True;1071.9607;595.9155
+cuenca;060;Río Rapel;Rio Rapel;060;;;CBNA_56;06, 13, 05;True;13765.8348;927.7139
+subcuenca;0540;Aconcagua Alto;Aconcagua Alto;054;0540;;SCBNA_171;05;False;1959.3595;2.8636
+subcuenca;0541;Aconcagua Medio;Aconcagua Medio;054;0541;;SCBNA_167;05;False;2748.7955;2.0066
+subcuenca;0542;Aconcagua Bajo;Aconcagua Bajo;054;0542;;SCBNA_173;05;False;2625.6507;1.3331
+subcuenca;0552;E. Casablanca y E. San Jerónimo (Incl.);E. Casablanca y E.  San Jeronimo (Incl.);055;0552;;SCBNA_184;05;False;970.0715;0.2191
+subcuenca;0553;E. del Rosario (Incl.) a R. Maipo;E. del Rosario (Incl.) a R. Maipo;055;0553;;SCBNA_185;05;False;549.5809;0.189
+subcuenca;0570;Río Maipo Alto;Rio Maipo Alto;057;0570;;SCBNA_180;13;True;4858.402;4827.6273
+subcuenca;0571;Río Maipo Medio;Rio Maipo Medio;057;0571;;SCBNA_186;13, 06;True;2573.8991;1865.7594
+subcuenca;0572;Río Mapocho Alto;R.  Mapocho Alto;057;0572;;SCBNA_182;13;True;1022.352;1021.1117
+subcuenca;0573;Mapocho Bajo;Mapocho Bajo;057;0573;;SCBNA_176;13;True;3455.4494;3447.8391
+subcuenca;0574;Río Maipo Bajo (Entre Río Mapocho y Desembocadura);Rio Maipo Bajo (Entre Rio Mapocho y Desembocadura);057;0574;;SCBNA_181;13, 05;True;3363.0337;2691.2129
+subcuenca;0580;Estero Yali;Estero Yali;058;0580;;SCBNA_187;13, 05;True;1071.9614;595.9162
+subcuenca;0600;Río Cachapoal Alto (Hasta bajo junta Río Claro);Rio Cachapoal Alto (Hasta bajo junta Rio Claro);060;0600;;SCBNA_192;06;False;2704.8367;2.2139
+subcuenca;0601;Cachapoal Bajo;Cachapoal Bajo;060;0601;;SCBNA_191;06;False;3593.4755;2.1757
+subcuenca;0604;Estero Alhué;Estero Alhue;060;0604;;SCBNA_188;13, 06;True;1424.7262;845.8879
+subcuenca;0605;Río Rapel;Rio Rapel;060;0605;;SCBNA_189;06, 13;True;2110.6217;77.4364
+subsubcuenca;05400;Río Juncal antes junta Estero Juncalillo;Rio Juncal antes junta Estero Juncalillo;054;0540;05400;SSCBNA368;05;False;234.9758;0.052
+subsubcuenca;05402;Río Blanco;Rio Blanco;054;0540;05402;SSCBNA370;05;False;409.1747;1.9942
+subsubcuenca;05403;Río Aconcagua entre Río Blanco y Río Colorado;Rio Aconcagua entre Rio Blanco y Rio Colorado;054;0540;05403;SSCBNA369;05;False;216.3348;0.8174
+subsubcuenca;05411;Estero Pocuro;Estero Pocuro;054;0541;05411;SSCBNA363;05;False;467.5278;2.0066
+subsubcuenca;05422;Estero Los Loros;Estero Los Loros;054;0542;05422;SSCBNA366;05;False;337.599;1.2917
+subsubcuenca;05423;Río Aconcagua Entre Estero Los Loros y Estero El Cobre;Rio Aconcagua Entre Estero Los Loros y Estero El Cobre;054;0542;05423;SSCBNA360;05;False;298.3988;0.0126
+subsubcuenca;05427;Estero Limache;Estero Limache;054;0542;05427;SSCBNA373;05;False;572.7893;0.0289
+subsubcuenca;05520;Costeras entre Estero Casablanca y Estero San Jerónimo (Incl.);Costeras entre Estero Casablanca y Estero San Jeronimo (Incl.);055;0552;05520;SSCBNA386;05;False;970.0715;0.2191
+subsubcuenca;05530;Estero del Rosario (Incl.) a Río Maipo;Estero del Rosario (Incl.) a Rio Maipo;055;0553;05530;SSCBNA396;05;False;549.5809;0.189
+subsubcuenca;05700;Río Maipo bajo junta Río Negro;Rio Maipo bajo junta Rio Negro;057;0570;05700;SSCBNA416;13;True;767.5275;755.5903
+subsubcuenca;05701;Río Maipo entre Río Negro y Río Volcán;Rio Maipo entre Rio Negro y Rio Volcan;057;0570;05701;SSCBNA414;13;True;737.0666;735.8785
+subsubcuenca;05702;Río Volcán;Rio Volcan;057;0570;05702;SSCBNA409;13;True;523.2838;521.0513
+subsubcuenca;05703;Río Yeso;Rio Yeso;057;0570;05703;SSCBNA399;13;True;627.011;626.4984
+subsubcuenca;05704;Río Maipo entre Río Volcán y Río Colorado;Rio Maipo entre Rio Volcan y Rio Colorado;057;0570;05704;SSCBNA402;13;True;533.3722;532.3908
+subsubcuenca;05705;Río Colorado antes junta Río Olivares;Rio Colorado antes junta Rio Olivares;057;0570;05705;SSCBNA390;13;True;788.8217;781.2931
+subsubcuenca;05706;Río Olivares;Rio Olivares;057;0570;05706;SSCBNA380;13;True;543.196;536.8014
+subsubcuenca;05707;Río Colorado entre Río Olivares y Río Maipo;Rio Colorado entre Rio Olivares y Rio Maipo;057;0570;05707;SSCBNA395;13;True;338.1234;338.1234
+subsubcuenca;05710;Río Maipo Entre Estero Colorado y Río Clarillo;Rio Maipo Entre Estero Colorado y Rio Clarillo;057;0571;05710;SSCBNA398;13;True;302.8619;302.8619
+subsubcuenca;05711;Río Clarillo;Rio Clarillo;057;0571;05711;SSCBNA405;13;True;337.1076;335.389
+subsubcuenca;05712;Río Maipo Entre Río Clarillo y Estero Angostura;Rio Maipo Entre Rio Clarillo y Estero Angostura;057;0571;05712;SSCBNA404;13;True;395.0055;395.0055
+subsubcuenca;05713;Estero Angostura Antes Junta Estero Paine (I);Estero Angostura Antes Junta Estero Paine (I);057;0571;05713;SSCBNA415;06;False;708.4582;3.094
+subsubcuenca;05714;Estero Paine;Estero Paine;057;0571;05714;SSCBNA412;13;True;204.477;203.785
+subsubcuenca;05715;Estero Angostura Entre Estero Paine (I) y Bajo Junta Estero Paine (II);Estero Angostura Entre Estero Paine (I) y Bajo Junta Estero Paine (II);057;0571;05715;SSCBNA411;13;True;160.1586;159.7937
+subsubcuenca;05716;Estero Angostura Entre Estero Paine (II) y Río Maipo;Estero Angostura Entre Estero Paine (II) y Rio Maipo;057;0571;05716;SSCBNA413;13;True;264.1842;264.1842
+subsubcuenca;05717;Río Maipo Entre Estero Angostura y Río Mapocho;Rio Maipo Entre Estero Angostura y Rio Mapocho;057;0571;05717;SSCBNA407;13;True;201.646;201.646
+subsubcuenca;05720;Río Molina;Rio Molina;057;0572;05720;SSCBNA389;13;True;301.2193;301.2193
+subsubcuenca;05721;Río San Francisco;Rio San Francisco;057;0572;05721;SSCBNA382;13;True;297.7595;296.5196
+subsubcuenca;05722;Río Mapocho Entre Río San Francisco y Bajo Junta Estero Arrayán;Rio Mapocho Entre Rio San Francisco y Bajo Junta Estero Arrayan;057;0572;05722;SSCBNA383;13;True;284.8265;284.8261
+subsubcuenca;05723;Río Mapocho entre Estero Arrayán y bajo junta Estero de Las Rosas;Rio Mapocho entre Estero Arrayan y bajo unta Estero de Las Rosas;057;0572;05723;SSCBNA388;13;True;138.5466;138.5466
+subsubcuenca;05730;Río Mapocho Entre Estero de Las Rosas y Estero Lampa y Bajo Zanjón de la Aguada;Rio Mapocho Entre Estero de Las Rosas y Estero Lampa y Bajo Zanjon de la Aguada;057;0573;05730;SSCBNA393;13;True;842.2037;842.2037
+subsubcuenca;05731;Estero Quilapilún Bajo Junta Estero la Margarita;Estero Quilapilun Bajo Junta Estero la Margarita;057;0573;05731;SSCBNA374;13;True;329.5812;327.8857
+subsubcuenca;05732;Estero Chacabuco Entre Estero La Margarita y Estero Tiltil;Estero Chacabuco Entre Estero La Margarita y Estero Tiltil;057;0573;05732;SSCBNA376;13;True;324.8061;324.8061
+subsubcuenca;05733;Estero Tiltil;Estero Tiltil;057;0573;05733;SSCBNA372;13;True;428.9656;424.8646
+subsubcuenca;05734;Estero Lampa Entre Estero Tiltil y Estero Colina;Estero Lampa Entre Estero Tiltil y Estero Colina;057;0573;05734;SSCBNA385;13;True;264.0867;263.8028
+subsubcuenca;05735;Estero Colina;Estero Colina;057;0573;05735;SSCBNA377;13;True;466.6131;465.0833
+subsubcuenca;05736;Estero Lampa Entre Estero Colina y Río Mapocho;Estero Lampa Entre Estero Colina y Rio Mapocho;057;0573;05736;SSCBNA391;13;True;460.7117;460.7117
+subsubcuenca;05737;Río Mapocho entre Zanjón de la Aguada y Río Maipo;Rio Mapocho entre Zanjon de la Aguada y Rio Maipo;057;0573;05737;SSCBNA397;13;True;338.4813;338.4813
+subsubcuenca;05740;Río Maipo Entre Río Mapocho y Estero Puangue;Rio Maipo Entre Rio Mapocho y Estero Puangue;057;0574;05740;SSCBNA408;13;True;477.2955;477.144
+subsubcuenca;05741;Estero Puangue Antes Estero Carén;Estero Puangue Antes Estero Caren;057;0574;05741;SSCBNA381;05, 13;True;311.9818;75.5556
+subsubcuenca;05742;Estero Puangue Entre Antes Estero Carén y Antes Estero Zapata;Estero Puangue Entre Antes Estero Caren y Antes Estero Zapata;057;0574;05742;SSCBNA387;13;True;239.8995;238.1054
+subsubcuenca;05743;Estero Puangue Entre Antes Estero Zapata y Estero Sin Nombre;Estero Puangue Entre Antes Estero Zapata y Estero Sin Nombre;057;0574;05743;SSCBNA392;13;True;121.6964;121.3762
+subsubcuenca;05744;Estero Puangue Entre Estero Sin Nombre y Bajo Junta Estero Amestica;Estero Puangue Entre Estero Sin Nombre y Bajo Junta Estero Amestica;057;0574;05744;SSCBNA394;13;True;577.0536;575.9656
+subsubcuenca;05745;Estero Puangue Entre Estero Amestica y Bajo Junta Estero de los Mayos;Estero Puangue Entre Estero Amestica y Bajo Junta Estero de los Mayos;057;0574;05745;SSCBNA400;13;True;291.545;291.0356
+subsubcuenca;05746;Estero Puangue Entre Estero de Los Mayos y Río Maipo;Estero Puangue Entre Estero de Los Mayos y Rio Maipo;057;0574;05746;SSCBNA403;13;True;353.7397;352.1099
+subsubcuenca;05747;Río Maipo entre Estero Puangue y bajo junta Estero Popeta;Rio Maipo entre Estero Puangue y bajo junta Estero Popeta;057;0574;05747;SSCBNA410;13, 05;True;576.2636;554.7659
+subsubcuenca;05748;Río Maipo Entre Estero Popeta y Desembocadura;Rio Maipo Entre Estero Popeta y Desembocadura;057;0574;05748;SSCBNA401;05;False;413.5586;5.1546
+subsubcuenca;05800;Estero Yali;Estero Yali;058;0580;05800;SSCBNA406;13, 05;True;1071.9599;595.9147
+subsubcuenca;06000;Río Cachapoal antes junta Río Cortaderal;Rio Cachapoal antes junta Rio Cortaderal;060;0600;06000;SSCBNA443;06;False;502.9162;0.0568
+subsubcuenca;06004;Río Pangal (Río Paredones) en junta con Río Blanco;Rio Pangal (Rio Paredones) en junta con Rio Blanco;060;0600;06004;SSCBNA431;06;False;280.5405;0.8052
+subsubcuenca;06005;Río Blanco;Rio Blanco;060;0600;06005;SSCBNA425;06;False;238.1504;1.0703
+subsubcuenca;06007;Estero Coya;Estero Coya;060;0600;06007;SSCBNA424;06;False;253.9762;0.2817
+subsubcuenca;06011;Estero Las Cadenas;Estero Las Cadenas;060;0601;06011;SSCBNA423;06;False;497.436;1.1599
+subsubcuenca;06012;Río Cachapoal Entre Estero Las Cadenas y Río Claro (de Rengo);Rio Cachapoal Entre Estero Las Cadenas y Rio Claro (de Rengo);060;0601;06012;SSCBNA434;06;False;432.5057;1.0158
+subsubcuenca;06040;Estero Alhué hasta Estero de Piche;Estero Alhue hasta Estero de Piche;060;0604;06040;SSCBNA419;13;True;280.2629;280.024
+subsubcuenca;06041;Estero Alhué Entre Arriba Estero de Pichi y Estero Carén;Estero Alhue Entre Arriba Estero de Pichi y Estero Caren;060;0604;06041;SSCBNA417;13;True;295.1842;295.1762
+subsubcuenca;06042;Estero Carén;Estero Caren;060;0604;06042;SSCBNA427;13;True;256.1236;255.8874
+subsubcuenca;06043;Estero Alhué Entre Estero Carén y Estero Las Palmas (Embalse Rapel);Estero Alhue Entre Estero Caren y Estero Las Palmas (Embalse Rapel);060;0604;06043;SSCBNA426;06, 13;True;160.3877;13.9719
+subsubcuenca;06044;Estero Las Palmas;Estero Las Palmas;060;0604;06044;SSCBNA432;06;False;363.3968;0.8283
+subsubcuenca;06054;Embalse Central Rapel Entre Brazo Estero Alhué y Muro Central Rapel;Embalse Central Rapel Entre Brazo Estero Alhue y Muro Central Rapel;060;0605;06054;SSCBNA422;06, 13;True;305.5049;3.3204
+subsubcuenca;06055;Río Rapel Entre Muro Embalse Central Rapel y Bajo Estero Corneche;Rio Rapel Entre Muro Embalse Central Rapel y Bajo Estero Corneche;060;0605;06055;SSCBNA420;06, 13;True;292.6205;58.174
+subsubcuenca;06056;Río Rapel Entre Estero Corneche y Desembocadura;Rio Rapel Entre Estero Corneche y Desembocadura;060;0605;06056;SSCBNA418;06, 13;True;191.261;15.9421

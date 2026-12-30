@@ -10,6 +10,8 @@ type Props = {
   onBase: (b: BaseStyle) => void
   overlays: Overlays
   onOverlays: (o: Overlays) => void
+  basins: boolean
+  onBasins: (on: boolean) => void
 }
 
 const OVERLAY_ITEMS: { key: keyof Overlays; label: string; hint: string }[] = [
@@ -18,7 +20,7 @@ const OVERLAY_ITEMS: { key: keyof Overlays; label: string; hint: string }[] = [
   { key: 'relief', label: 'Relieve', hint: 'Sombreado de cerros y cordillera' },
 ]
 
-export function LayerControl({ base, onBase, overlays, onOverlays }: Props) {
+export function LayerControl({ base, onBase, overlays, onOverlays, basins, onBasins }: Props) {
   return (
     <Popover>
       <PopoverTrigger
@@ -66,6 +68,19 @@ export function LayerControl({ base, onBase, overlays, onOverlays }: Props) {
               />
             </label>
           ))}
+        </fieldset>
+        <fieldset className="space-y-2 border-t pt-3">
+          <legend className="sr-only">Capas temáticas</legend>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground" aria-hidden>
+            Capas temáticas
+          </p>
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-1 py-1.5">
+            <span>
+              <span className="block text-sm font-medium">Cuencas (RM)</span>
+              <span className="block text-xs text-muted-foreground">Cuencas, subcuencas y subsubcuencas de la Región Metropolitana</span>
+            </span>
+            <Switch checked={basins} onCheckedChange={(v) => onBasins(Boolean(v))} />
+          </label>
         </fieldset>
       </PopoverContent>
     </Popover>
