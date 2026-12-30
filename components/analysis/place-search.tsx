@@ -34,16 +34,20 @@ export function PlaceSearch({ meta, value, onChange, allowedStations }: Props) {
     [results],
   )
 
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next)
+    setQuery('')
+  }
+
   const pick = (p: Place) => {
     onChange(p.id)
-    setOpen(false)
-    setQuery('')
+    handleOpenChange(false)
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-xs font-medium text-muted-foreground">¿Dónde?</span>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={handleOpenChange}>
         <div className="relative">
           <PopoverTrigger
             aria-label="Buscar lugar"
